@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { personalData, fitWords, unknownIds } from "../relay/js/guard.js";
 assert.deepEqual(unknownIds("Record 39113 and 39121, ZIP 78702, 311 report 26-00393868, A757340", '{"id":"39113","area":"TX 78702"} 26-00393868 A757340'), ["39121"], "unknownIds flags only IDs nobody returned");
 assert.deepEqual(unknownIds("Record 38987 · Seattle, WA, 98105 · Sonoma, CA 95476", ""), ["38987"], "a ZIP after a state is not an ID");
-import { blockKey, sameBlockLinks } from "../relay/js/join.js";
+import { blockKey, sameBlock, sameBlockLinks } from "../relay/js/join.js";
 {
-  assert.equal(blockKey("1200 block of E 7th Street, AUSTIN, TX, 78702"), blockKey("1200 block of 7TH ST, AUSTIN, TX 78702"), "blockKey ignores street type and direction");
+  assert.equal(blockKey("1200 block of E 7th Street, AUSTIN, TX, 78702"), blockKey("1200 BLOCK OF EAST 7TH ST, AUSTIN, TX 78702"), "blockKey ignores street type and spells directions one way");
+  assert.ok(!sameBlock(blockKey("1200 block of E 7th Street"), blockKey("1200 block of W 7th Street")), "E 7th and W 7th are different blocks");
+  assert.ok(sameBlock(blockKey("1200 block of E 7th Street"), blockKey("1200 block of 7TH ST")), "a record with no direction can match one with a direction");
   assert.equal(blockKey("AUSTIN, TX"), "", "no block, no key");
   const sight = { desk: { name: "311", custody: false }, records: [{ id: "s1", kind: "loose dog", area: "7000 block of ELROY RD, AUSTIN, TX 78617", date: "2026-12-10", time: "09:00" }] };
   const intake = { desk: { name: "AAC", custody: true }, records: [

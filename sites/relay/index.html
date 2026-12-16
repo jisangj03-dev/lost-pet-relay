@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:8081 http://localhost:8082 http: http://localhost:8084 https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com http://localhost:11434 http://127.0.0.1:11434; frame-src http://localhost:8081 http://localhost:8082 http: http://localhost:8084; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types agentify-website">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://petharbor.com; connect-src 'self' http://localhost:8081 http://localhost:8082 http: http://localhost:8084 https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.groq.com http://localhost:11434 http://127.0.0.1:11434 http://localhost:4000 http://127.0.0.1:4000 http://localhost:1234 http://127.0.0.1:1234; frame-src http://localhost:8081 http://localhost:8082 http: http://localhost:8084; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types agentify-website">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lost Pet Relay · one report, each shelter desk in your area</title>
   <meta name="description" content="Describe your lost or found pet once. The site asks each desk for your area, over public shelter and 311 records, after you agree, and shows which records fit and why.">
@@ -80,7 +80,7 @@
     </div>
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask the shelter desks</h2>
-      <p>Two ways, both through each desk's published open agentic web interface, only after you allow it. <strong>Check now</strong> needs no AI key: it runs the same search on every desk for your region and lists what each returned. <strong>The assistant</strong> (your own AI key) asks the desks' agents, then compares every record with your description and says how sure it is.</p>
+      <p>Two ways, both through each desk's published open agentic web interface, only after you allow it. <strong>Check now</strong> needs no AI key: it runs the same search on every desk for your region and lists what each returned. <strong>The assistant</strong> (your own AI key) is told to ask the desks' agents, compare every record with your description and say how sure it is; small local models have not done this reliably in our tests (<code>kit/assistant-runs</code>), so Check now is the path to trust.</p>
       <button type="button" id="check">Check the shelters now</button>
       <div id="results" aria-live="polite"></div>
       <p class="assistant-note">Your messages, your report and the desks' answers go to the LLM provider you choose in the settings below, on your own key. You confirm anything that cannot be undone before it happens.</p>

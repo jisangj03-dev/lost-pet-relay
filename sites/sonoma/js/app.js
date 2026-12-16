@@ -83,6 +83,8 @@ export class DeskPage {
         const left = r.status.outcome_date ? `Outcome: ${r.status.outcome} on ${r.status.outcome_date}` : `No outcome recorded when read. Brought to ${r.center}; call or visit to confirm.`;
         item.append(el("p", { class: "status" }, left));
       }
+      // While the stray hold is still open, the decision first: about how long is left and what to do.
+      if (!r.status?.outcome_date && r.hold_hours_left > 0) item.append(el("p", { class: "urgent" }, `Hold ends in about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"}: call or visit ${r.center || "the shelter"} and give ID ${r.id}.`));
       if (r.hold_note && !r.status?.outcome_date) item.append(el("p", { class: "hold" }, r.hold_note));
       if (r.description) item.append(el("p", { class: "desc" }, r.description));
       const foot = el("p", { class: "rec-foot" }, `ID ${r.id} · `);

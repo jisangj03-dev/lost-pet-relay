@@ -32,3 +32,4 @@ a { color: var(--desk); }
 .hits { font-size: .8rem; color: var(--muted); margin-left: auto; }
 .status, .hold { font-size: .9rem; margin-top: 4px !important; }
 .hold { color: #8a3b12; font-weight: 600; }
+.urgent { color: #7a2410; font-size: 1.05rem; font-weight: 700; margin-top: 6px !important; }

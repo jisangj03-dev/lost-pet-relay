@@ -58,7 +58,7 @@ for (const id of ids) {
   const r = latest[id];
   const zip = r && (r.found_address || "").match(/\b(\d{5})\b(?!.*\b\d{5}\b)/)?.[1];
   if (!r || !zip || !["Stray", "ACO - Impound"].includes(r.source_name)) { skipped++; continue; }
-  const since = new Date(Date.parse(r.source_date) - 2 * 86400000).toISOString().slice(0, 10);
+  const since = new Date(Date.parse(String(r.source_date).slice(0, 19) + "Z") - 2 * 86400000).toISOString().slice(0, 10);
   const check = { kind: "stray, aco - impound", near: zip, sex: (r.sex || "").match(/\b(male|female)\b/i)?.[1]?.toLowerCase() };
   for (const [run, area, words, extra] of [["zip none", zip, ""], ["zip agency", zip, agencyWords(r)], ["zip rules", zip, ownerWords(r)], ["city rules", "Austin", ownerWords(r)], ["city colors", "Austin", plainColors(r)], ["check rules", "", ownerWords(r), check], ["check colors", "", plainColors(r), check], ["check no ZIP", "", ownerWords(r), { ...check, near: "" }]]) {
     const res = await Desk.search({ since, species: r.type, area, words, limit: 50, ...extra });
@@ -93,5 +93,7 @@ for (let i = 0; i < heldIds.length; i += 100) {
   (await get(`https://datahub.austintexas.gov/resource/gsvs-ypi7.json?$where=${encodeURIComponent(`animal_id in(${list}) and outcome_date >= '${month}T00:00:00'`)}&$limit=1000`)).forEach((o) => gone.add(o.animal_id));
 }
 const still = held.filter((r) => !gone.has(r.animal_id));
-const recent = still.filter((r) => Date.now() - Date.parse(r.source_date) < 3 * 86400000);
+// Feed times are Austin local time with no zone: compare them with Austin's clock, not this machine's.
+const austinNow = Date.parse(new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).replace(" ", "T") + "Z");
+const recent = still.filter((r) => austinNow - Date.parse(String(r.source_date).slice(0, 19) + "Z") < 3 * 86400000);
 console.log(`Names in custody: of strays and officer pickups taken in since ${month} with no outcome yet, ${still.filter((r) => hasName(r.name_at_intake)).length} of ${still.length} carry a name; of the ${recent.length} taken in during the last 72 hours, ${recent.filter((r) => hasName(r.name_at_intake)).length}.`);

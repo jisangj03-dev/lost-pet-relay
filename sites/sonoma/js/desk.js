@@ -132,7 +132,7 @@ export const ADAPTERS = {
         hold_note: r.source_name === "Stray" ? strayHold(r.source_date) : r.source_name === "ACO - Impound" ? `If this was a loose pet: ${strayHold(r.source_date)}` : "",
         hold_hours_left: ["Stray", "ACO - Impound"].includes(r.source_name) ? holdHoursLeft(r.source_date) : null,
         link: CONFIG.recordPage || "",
-        link_label: `Austin Animal Services lost-and-found page (the open feed has no link per animal; give the center ID ${r.animal_id})`,
+        link_label: `How to ask Austin Animal Center (give ID ${r.animal_id})`,
       };
     },
     // The center's outcomes feed says whether an animal has already left, and how.
@@ -200,7 +200,7 @@ export const ADAPTERS = {
         center: "Sonoma County Animal Services, 1247 Century Ct, Santa Rosa, CA 95403",
         status: r.outcome_type ? { outcome: r.outcome_type.toLowerCase(), outcome_date: day(r.outcome_date) } : { outcome: "none recorded", note: "No outcome in the public feed when read: the animal may still be at the shelter. Call or visit to confirm." },
         link: CONFIG.recordPage || "",
-        link_label: `Sonoma County Animal Services found-pets page (the open feed has no link per animal; give the shelter ID ${r.id})`,
+        link_label: `How to ask Sonoma County Animal Services (give ID ${r.id})`,
       };
     },
   },
