@@ -204,7 +204,7 @@ class RelayPage {
     const out = document.querySelector("#results");
     const planned = this.plannedSearches();
     if (!planned.length) { out.replaceChildren(el("p", { class: "muted" }, "Save your report first.")); return; }
-    const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets: ${JSON.stringify(p.args)}`);
+    const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets only: ${Object.entries(p.args).map(([k, v]) => `${k} "${v}"`).join(", ")}`);
     if (!(await this.askConsent("Ask these desks?", lines))) return;
     out.replaceChildren(el("p", { class: "muted" }, "Asking the desks…"));
     const blocks = await Promise.all(planned.map(async (p) => {
@@ -223,7 +223,7 @@ class RelayPage {
     const list = el("ol", { class: "cands" });
     for (const r of result.records.slice(0, 5)) {
       const li = el("li");
-      const outcome = r.status?.outcome_date ? `Left the center: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
+      const outcome = r.status?.outcome_date ? `Outcome: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
       const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
       li.append(el("p", {}, summary));
       if (r.matched_words?.length) li.append(el("p", { class: "muted" }, `Shares: ${r.matched_words.join(", ")}`));
@@ -282,6 +282,7 @@ class RelayPage {
     const list = document.querySelector("#watch");
     const empty = document.querySelector("#watch-empty");
     empty.hidden = this.state.watch.length > 0;
+    document.querySelector("#recheck").hidden = !this.state.watch.length;
     list.replaceChildren(...this.state.watch.map((w) => {
       const li = el("li");
       const a = el("a", { href: w.link, rel: "noopener" }, `${w.desk} · ${w.id}`);

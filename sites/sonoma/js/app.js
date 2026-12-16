@@ -12,7 +12,7 @@ function el(tag, attrs = {}, text = "") {
   return node;
 }
 
-class DeskPage {
+export class DeskPage {
   constructor() {
     this.form = document.querySelector("#search");
     this.summary = document.querySelector("#summary");
@@ -36,9 +36,32 @@ class DeskPage {
 
   /** Search the records and show them on the page. */
   async search(args = {}) {
-    const filters = `animal: ${s.species}, type: ${s.kind}, area: ${s.area}`;
+    this.summary.textContent = "Reading the agency's feed…";
+    let result;
+    try {
+      result = await Desk.search(args);
+    } catch (error) {
+      this.summary.textContent = `Could not read the feed: ${error.message}`;
+      throw error;
+    }
+    if (!result.ok) {
+      this.summary.textContent = result.reason;
+      return result;
+    }
+    this.render(result);
+    return result;
+  }
+
+  /** One record by id, with its latest outcome when the feed has one. */
+  async getRecord(args = {}) {
+    return Desk.getRecord(args);
+  }
+
+  render(result) {
+    const s = result.searched;
+    const filters =`animal: ${s.species}, type: ${s.kind}, area: ${s.area}`;
     const wordsPart = s.words ? ` ${result.share_a_word} of them share one of your words (${s.words}) and come first.` : "";
-    this.summary.textContent = `${result.pass_filters} of ${result.records_in_window} records since ${s.since} fit ${filters}.${wordsPart} Read ${new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} from ${result.source}.`;
+    this.summary.textContent = `${result.pass_filters} of ${result.records_in_window} records since ${s.since} fit ${filters}.${wordsPart} Read ${new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} from ${result.source}.${result.license ? ` License: ${result.license}.` : ""}`;
     this.list.replaceChildren(...result.records.map((r) => {
       const item = el("li", { class: `rec kind-${r.kind.replace(/[^a-z]+/g, "-")}` });
       const head = el("p", { class: "rec-head" });
@@ -55,7 +78,7 @@ class DeskPage {
       ].filter(Boolean);
       item.append(el("p", { class: "facts" }, facts.join(" · ")));
       if (r.status) {
-        const left = r.status.outcome_date ? `Left the center: ${r.status.outcome} on ${r.status.outcome_date}` : `No outcome recorded when read. Brought to ${r.center}; call or visit to confirm.`;
+        const left = r.status.outcome_date ? `Outcome: ${r.status.outcome} on ${r.status.outcome_date}` : `No outcome recorded when read. Brought to ${r.center}; call or visit to confirm.`;
         item.append(el("p", { class: "status" }, left));
       }
       if (r.hold_note && !r.status?.outcome_date) item.append(el("p", { class: "hold" }, r.hold_note));

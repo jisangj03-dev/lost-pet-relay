@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 const sites = { "king-county": { species: "dog", words: "black white chest collar" }, "austin-shelter": { species: "dog", area: "78744", words: "pittie" }, "austin-311": { area: "78744" }, sonoma: { species: "dog", area: "Santa Rosa", words: "husky black tan" } };
 for (const [site, args] of Object.entries(sites)) {
   const { Desk } = await import(new URL(`../sites/${site}/js/desk.js`, import.meta.url));
+  const { DeskPage } = await import(new URL(`../sites/${site}/js/app.js`, import.meta.url));
+  for (const m of ["search", "getRecord", "render"]) assert.equal(typeof DeskPage?.prototype[m], "function", `${site} page has ${m}`);
   const r = await Desk.search(args);
   assert.equal(r.ok, true, site);
   assert.ok(r.records_in_window > 0, `${site} has records`);
