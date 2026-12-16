@@ -51,6 +51,18 @@ await cp(SRC, out, { recursive: true });
 await cp(path.join(KIT, "runtime"), path.join(out, "runtime"), { recursive: true });
 
 const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers, origin: d.origin, url: d.url, bridge: `${d.origin}/bridge/action-bridge.html`, custody: !d.kinds.some((k) => k.startsWith("loose")), cityOnly: d.cityOnly, feedHost: d.feedHost }]));
+// The page holds the visitor's AI key, so it gets a strict policy: its own scripts only, the desks' origins
+// for their bridge frames, and only these AI providers. To allow another provider, add it to ROUTERS.
+const ROUTERS = ["https://api.otari.ai", "https://eu.api.otari.ai", "https://otari.ai", "https://openrouter.ai", "https://api.openai.com", "https://generativelanguage.googleapis.com", "http://localhost:11434", "http://127.0.0.1:11434"];
+// Browsers reject an IPv6 literal such as http://[::1]:8083 in a policy; for one (a local build only) allow its scheme.
+const deskOrigins = [...new Set(Object.values(desks).map((d) => (/^\w+:\/\/\[/.test(d.origin) ? d.origin.split("//")[0] : d.origin)))];
+const csp = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+  `connect-src 'self' ${[...deskOrigins, ...ROUTERS].join(" ")}`, `frame-src ${deskOrigins.join(" ")}`, "worker-src 'self' blob:",
+  "object-src 'none'", "base-uri 'none'", "form-action 'self'", "require-trusted-types-for 'script'", "trusted-types agentify-website",
+].join("; ");
+const indexPath = path.join(out, "index.html");
+await writeFile(indexPath, (await readFile(indexPath, "utf8")).replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">`));
 await writeFile(path.join(out, "js/desks.js"), `// Written by kit/make-relay.mjs from ${path.basename(desksPath)}.\nexport const DESKS = ${JSON.stringify(pub, null, 2)};\n`);
 
 const deskLines = Object.values(desks).map((d) => `- ${d.tool} is the ${d.name}: ${d.covers} (${d.kinds.join(", ")}).`).join("\n");

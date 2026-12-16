@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http://localhost:8081 http://localhost:8082 http: http://localhost:8084 https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://generativelanguage.googleapis.com http://localhost:11434 http://127.0.0.1:11434; frame-src http://localhost:8081 http://localhost:8082 http: http://localhost:8084; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; require-trusted-types-for 'script'; trusted-types agentify-website">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lost Pet Relay · one report, each shelter desk in your area</title>
   <meta name="description" content="Describe your lost or found pet once. The site asks each desk for your area, over public shelter and 311 records, after you agree, and shows which records fit and why.">
@@ -41,8 +42,8 @@
             <input type="date" name="date" required>
           </label>
         </div>
-        <label>What it looks like
-          <textarea name="looks" rows="3" maxlength="300" required placeholder="Black lab mix, white patch on the chest, thin tail, green collar, about 1½ years old"></textarea>
+        <label>Its name and what it looks like
+          <textarea name="looks" rows="3" maxlength="300" required placeholder="Rocky. Black lab mix, white patch on the chest, thin tail, green collar, about 1½ years old"></textarea>
         </label>
         <div class="row">
           <label>Region

@@ -74,5 +74,16 @@
       "search_records",
       "get_record"
     ]
+  },
+  "data_source": {
+    "dataset": "Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data)",
+    "dataset_page": "https://data.sonomacounty.ca.gov/Government/Animal-Shelter-Intake-and-Outcome/924a-vesw",
+    "api": "https://data.sonomacounty.ca.gov/resource/924a-vesw.json",
+    "record_id_field": "id",
+    "license": "No license named on the dataset; use is under the County of Sonoma SoCo Data terms of use (data as is, no warranty)",
+    "read": "Live from the visitor's browser on each request; this site keeps no copy and has no server.",
+    "operator": "Independent desk built with the lost-pet-relay kit; not run or endorsed by the agency.",
+    "agency_office": "Sonoma County Animal Services, 1247 Century Ct, Santa Rosa, CA 95403. Office Tuesday to Saturday 10 a.m. to 5 p.m., closed Sunday and Monday, phone (707) 565-7100 (sonomacounty.gov, read 2026-12-16)",
+    "corrections": "https://github.com/jisangj03-dev/lost-pet-relay/issues"
   }
 }

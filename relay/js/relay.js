@@ -215,7 +215,7 @@ class RelayPage {
     // The same code guard as the assistant's partner calls: nothing is sent if any request fails it.
     const refused = planned.map((p) => [p.desk.name, this.guard(p.desk.bridge, Object.values(p.args).join(" "))]).filter(([, why]) => why);
     if (refused.length) {
-      out.replaceChildren(el("p", { class: "error" }, `Nothing was sent: ${refused.map(([name, why]) => `the request to ${name} was refused because ${why}`).join("; ")}. Edit "How it looks" and save again.`));
+      out.replaceChildren(el("p", { class: "error" }, `Nothing was sent: ${refused.map(([name, why]) => `the request to ${name} was refused because ${why}`).join("; ")}. Edit "Its name and what it looks like" and save again.`));
       return;
     }
     const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets only: ${Object.entries(p.args).map(([k, v]) => `${k} "${v}"`).join(", ")}`);
@@ -239,13 +239,17 @@ class RelayPage {
     for (const r of result.records.slice(0, 5)) {
       const li = el("li");
       const outcome = r.status?.outcome_date ? `Outcome: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
-      const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
+      const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), r.name && `name "${r.name}"`, `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
       li.append(el("p", {}, summary));
       const why = [r.matched_words?.length ? `shares: ${r.matched_words.join(", ")}` : "", r.near ? "in or near your area" : "", r.sex_differs ? "listed as the other sex" : ""].filter(Boolean).join(" · ");
       if (why) li.append(el("p", { class: "muted" }, why[0].toUpperCase() + why.slice(1)));
       if (outcome || r.hold_note) li.append(el("p", { class: "hold" }, [outcome, r.status?.outcome_date ? "" : r.hold_note].filter(Boolean).join(" ")));
       const foot = el("p", {}, `ID ${r.id} · `);
       foot.append(el("a", { href: r.link, rel: "noopener" }, r.link_label || "Agency page"));
+      // Show the agency's own JSON for this record only when it is on the feed host this relay knows for the desk.
+      let raw = null;
+      try { raw = new URL(r.agency_data); } catch { /* no raw link */ }
+      if (raw?.protocol === "https:" && raw.host === p.desk.feedHost) foot.append(" · ", el("a", { href: raw.href, rel: "noopener" }, `Raw record at ${raw.host}`));
       const watch = el("button", { type: "button", class: "link" }, "Watch");
       watch.addEventListener("click", () => {
         const res = this.saveCandidate({ desk: p.desk.name, id: r.id, summary, link: r.link, last: r.status?.outcome_date ? r.status.outcome : "" });

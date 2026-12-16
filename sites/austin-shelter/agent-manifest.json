@@ -74,5 +74,16 @@
       "search_records",
       "get_record"
     ]
+  },
+  "data_source": {
+    "dataset": "Austin Animal Center Intakes and Outcomes (City of Austin Open Data)",
+    "dataset_page": "https://datahub.austintexas.gov/Health-and-Community-Services/Austin-Animal-Center-Intakes/pyqf-r2dc",
+    "api": "https://datahub.austintexas.gov/resource/pyqf-r2dc.json",
+    "record_id_field": "animal_id",
+    "license": "Public domain unless noted (City of Austin Open Data terms)",
+    "read": "Live from the visitor's browser on each request; this site keeps no copy and has no server.",
+    "operator": "Independent desk built with the lost-pet-relay kit; not run or endorsed by the agency.",
+    "agency_office": "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702, open every day 11 a.m. to 7 p.m. (austintexas.gov, read 2026-12-16)",
+    "corrections": "https://github.com/jisangj03-dev/lost-pet-relay/issues"
   }
 }

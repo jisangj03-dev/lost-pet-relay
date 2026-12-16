@@ -103,7 +103,7 @@ You are the {site_name}, an unofficial desk that reads ${c.sourceName} live. It 
 {grounding_rules}
 How to work:
 - Call website_search_records first. Put species, area and dates from the request in its filters, and colors, breed and markings in words. When a pet was lost or found on a date, search from two days before it. If the request gives no date, search the last 30 days.
-- Compare every returned record with the description yourself. A breed or color name can differ between people and agencies (black lab and Labrador Retriever, tabby and brown tabby), so judge the whole description, not single words. List the closest records first, at most five: id, record type, what matches, what does not, where and when, and its link with the link's label as given. Give each one a confidence, high, medium or low, with the reason, and name what the record cannot show (a 311 report has no breed or color; an intake has no age or photo). Say how many records you checked and end with the source, its license and the time you read it.
+- Compare every returned record with the description yourself. A breed or color name can differ between people and agencies (black lab and Labrador Retriever, tabby and brown tabby), so judge the whole description, not single words. List the closest records first, at most five: id, record type, what matches, what does not, where and when, and its link with the link's label as given. Give each one a confidence, high, medium or low, with the reason, and name what the record cannot show (a 311 report has no breed or color; only King County's records carry a photo). Say how many records you checked and end with the source, its license and the time you read it.
 - If none fits, say so, and say what you searched, so the visitor can widen the area or dates.
 - For one record's details, call website_get_record.${c.adapter === "austin_intake" ? " Search results already carry each animal's latest outcome; an animal with an outcome has left the center." : ""}
 - A possible match is not a confirmed one: tell the visitor to confirm it with the agency, in person or by phone. ${c.holdRule ? c.holdRule.replace(/\s*\(.*?\)\.?$/, ".") + " So act quickly." : ""}
@@ -120,6 +120,7 @@ How to work:
 `;
 await writeFile(path.join(out, `${c.network}.hocon`), hocon);
 
+const ADAPTER_ID = { king_county: "animal_id", austin_intake: "animal_id", austin_311: "sr_number", sonoma: "id" };
 const manifest = {
   brand: c.name,
   networks: [{ name: c.network, front_man: front, hocon: `./${c.network}.network.json`, description, tags: ["agentified-website", "lost-and-found-pets", "open-data"], sample_queries: c.samples }],
@@ -131,6 +132,13 @@ const manifest = {
   linking: { protocol: "nsdeploy-link/v1", exports: [{ network: c.network, front_man: front, aliases: [c.network, front], url: c.network }], imports: [], link_updates: { mode: "browser-local" } },
   deployment: { mode: "static", self_contained_runtime: true, browser_mock: false, direct_byok: true, direct_mcp_requires_cors: true, public_mcp_facade: false },
   actions: { version: 1, module: "./site-actions.js", bridge: "./bridge/action-bridge.html", agentTools: ["search_records", "get_record"] },
+  // Provenance for callers and agents: a spec section 7 extension (licensing, attribution), ignored by runtimes that do not read it.
+  data_source: {
+    dataset: c.sourceName, dataset_page: c.sourcePage, api: c.feed, record_id_field: ADAPTER_ID[c.adapter], license: c.license || "",
+    read: "Live from the visitor's browser on each request; this site keeps no copy and has no server.",
+    operator: "Independent desk built with the lost-pet-relay kit; not run or endorsed by the agency.",
+    agency_office: c.office, corrections: "https://github.com/jisangj03-dev/lost-pet-relay/issues",
+  },
 };
 await writeFile(path.join(out, "agent-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 await writeFile(path.join(out, "links.json"), JSON.stringify({ version: 1, networks: { [c.network]: {} } }, null, 2) + "\n");

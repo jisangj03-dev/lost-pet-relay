@@ -110,11 +110,11 @@ export const ADAPTERS = {
         kind: (r.source_name || "").toLowerCase(),
         kind_plain: INTAKE_PLAIN[r.source_name] || r.source_name || "",
         species: r.type || "",
-        name: "",
+        name: realName(r.name_at_intake),
         breed: r.primary_breed || "",
         color: [r.primary_color, r.secondary_color].filter(Boolean).join(" / "),
         sex: r.sex || "",
-        age: "",
+        age: r.date_of_birth ? `born ${day(r.date_of_birth)} as the center recorded it` : "",
         date: day(r.source_date),
         date_label: "Taken in on",
         area: block(r.found_address).replace(/,\s*(United States|Un(known)?)$/i, ""),
@@ -205,6 +205,12 @@ async function getJson(url) {
 // Words almost every record or description shares; they would only add noise to the order.
 const STOP = new Set(["mix", "mixed", "and", "the", "with", "about", "year", "years", "old", "eyes"]);
 
+/** A name the center recorded, without placeholders such as "Unknown" and without a leading "*". */
+const realName = (n) => { const t = String(n || "").replace(/^\*/, "").trim(); return /^(unknown|none|no name|n\/a)?$/i.test(t) ? "" : t; };
+
+/** The agency's own JSON for one record, so anyone can check a result against the source. */
+const rawUrl = (id) => `${CONFIG.feed}?${Desk.adapter.idField}=${encodeURIComponent(id)}`;
+
 const SPECIES = {
   dog: ["dog", "puppy"],
   cat: ["cat", "kitten"],
@@ -263,7 +269,7 @@ export class Desk {
       return { r, hits, score, isNear, otherSex };
     });
     scored.sort((x, y) => y.score - x.score || (y.r.date > x.r.date ? 1 : -1));
-    const page = scored.slice(0, limit).map(({ r, hits, isNear, otherSex }) => ({ ...r, matched_words: hits, ...(near.length ? { near: isNear } : {}), ...(otherSex ? { sex_differs: true } : {}) }));
+    const page = scored.slice(0, limit).map(({ r, hits, isNear, otherSex }) => ({ ...r, matched_words: hits, ...(near.length ? { near: isNear } : {}), ...(otherSex ? { sex_differs: true } : {}), agency_data: rawUrl(r.id) }));
     if (Desk.adapter.statusMany) {
       const st = await Desk.adapter.statusMany(page);
       page.forEach((r, i) => { r.status = st[i]; });
@@ -294,6 +300,7 @@ export class Desk {
     const rows = (await getJson(`${CONFIG.feed}?$where=${encodeURIComponent(where)}&$order=${encodeURIComponent(a.dateField + " DESC")}&$limit=1`)).map((r) => a.normalize(r));
     const record = rows[0];
     if (!record) return { ok: false, reason: `No record ${id} in this desk's feed.` };
+    record.agency_data = rawUrl(record.id);
     if (a.statusMany) record.status = (await a.statusMany([record]))[0];
     return { ok: true, desk: CONFIG.name, source: CONFIG.sourceName, source_url: CONFIG.sourcePage, license: CONFIG.license || "", read_at: new Date().toISOString(), record };
   }

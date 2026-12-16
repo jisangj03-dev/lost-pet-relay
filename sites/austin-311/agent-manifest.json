@@ -74,5 +74,16 @@
       "search_records",
       "get_record"
     ]
+  },
+  "data_source": {
+    "dataset": "Austin 311 Public Data, loose and found animal requests (City of Austin Open Data)",
+    "dataset_page": "https://datahub.austintexas.gov/Utilities-and-City-Services/Austin-311-Public-Data/xwdj-i9he",
+    "api": "https://datahub.austintexas.gov/resource/xwdj-i9he.json",
+    "record_id_field": "sr_number",
+    "license": "Public Domain (City of Austin Open Data)",
+    "read": "Live from the visitor's browser on each request; this site keeps no copy and has no server.",
+    "operator": "Independent desk built with the lost-pet-relay kit; not run or endorsed by the agency.",
+    "agency_office": "Austin 311 (311.austintexas.gov). Reports show a hundred block, not an exact address.",
+    "corrections": "https://github.com/jisangj03-dev/lost-pet-relay/issues"
   }
 }

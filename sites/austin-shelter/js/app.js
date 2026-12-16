@@ -70,6 +70,7 @@ export class DeskPage {
       if (r.matched_words?.length) head.append(el("span", { class: "hits" }, `shares: ${r.matched_words.join(", ")}`));
       item.append(head);
       const facts = [
+        r.name && `Name: ${r.name}`,
         r.color && `Color: ${r.color}`,
         r.sex && `Sex: ${r.sex}`,
         r.age && `Age: ${r.age}`,

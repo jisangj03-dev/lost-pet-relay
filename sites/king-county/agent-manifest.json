@@ -74,5 +74,16 @@
       "search_records",
       "get_record"
     ]
+  },
+  "data_source": {
+    "dataset": "Regional Animal Services of King County, \"Lost, found, adoptable pets\" (King County Open Data)",
+    "dataset_page": "https://data.kingcounty.gov/Pets/Lost-found-adoptable-pets/yaai-7frk",
+    "api": "https://data.kingcounty.gov/resource/yaai-7frk.json",
+    "record_id_field": "animal_id",
+    "license": "Public Domain (King County Open Data)",
+    "read": "Live from the visitor's browser on each request; this site keeps no copy and has no server.",
+    "operator": "Independent desk built with the lost-pet-relay kit; not run or endorsed by the agency.",
+    "agency_office": "Pet Adoption Center, 21615 64th Ave. S., Kent, WA 98032. Monday to Friday noon to 6 p.m., Saturday and Sunday noon to 5 p.m. (kingcounty.gov, read 2026-12-16)",
+    "corrections": "https://github.com/jisangj03-dev/lost-pet-relay/issues"
   }
 }
