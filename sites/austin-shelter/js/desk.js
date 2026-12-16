@@ -116,6 +116,7 @@ export const ADAPTERS = {
         sex: r.sex || "",
         age: r.date_of_birth ? `born ${day(r.date_of_birth)} as the center recorded it` : "",
         date: day(r.source_date),
+        time: String(r.source_date || "").slice(11, 16),
         date_label: "Taken in on",
         area: block(r.found_address).replace(/,\s*(United States|Un(known)?)$/i, ""),
         description: "",

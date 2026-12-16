@@ -14,7 +14,7 @@ This repository builds five [open agentic websites](https://github.com/cognizant
 
 Each desk's `agent-manifest.json` also carries a `data_source` block (dataset, page, API, license, the record id field, the agency's office, who runs the desk and where to send corrections), and every record it returns carries `agency_data`, the agency's own JSON for that record. The relay links that JSON only when its host is the feed host it knows for that desk.
 
-Each desk shares two read actions (`search_records`, `get_record`) through the reference runtime's cross-site action bridge, an extension of the specification outside its minimum profile, so any site can call it, not only the relay. Nothing on any site asks for a name, phone number, address or microchip number.
+Each desk shares two read actions (`search_records`, `get_record`) through the reference runtime's cross-site action bridge, an extension of the specification outside its minimum profile, so any site can call it, not only the relay. **Hold Board** (`board/`, built with `node kit/make-board.mjs kit/desks.local.json sites/hold-board`) is such a site: a plain page with no AI and no agent that calls the Austin desk's `search_records` through its bridge, once for dogs and once for cats (a desk answers at most 50 records), and lists those taken in as strays or by officers whose 72-hour hold has not ended, soonest end first. Nothing on any site asks for your name, phone number, address or microchip number.
 
 ## Two ways to ask
 
@@ -33,7 +33,7 @@ A desk is a config file plus, when the agency's columns are new, one adapter:
 node kit/make-desk.mjs kit/configs/<agency>.json sites/<agency>
 ```
 
-The script copies the desk page and the browser runtime, writes the agent network, manifest and bridge, and runs the specification's build check. Adapters live in `kit/desk/js/desk.js`; the four there are 26 (King County), 39 (Austin intakes, including the outcome lookup), 26 (Austin 311) and 26 (Sonoma) lines. The Sonoma desk took one adapter, one 24-line config and one line in `kit/desks.local.json`; the relay then needed its region in three places (the form, the region list, the `save_report` schema) its tool name in the relay's instructions, and, because Sonoma's feed has no ZIP, a rule that sends a city-only desk the city.
+The script copies the desk page and the browser runtime, writes the agent network, manifest and bridge, and runs the specification's build check. Adapters live in `kit/desk/js/desk.js`; the four there are 26 (King County), 40 (Austin intakes, including the outcome lookup), 26 (Austin 311) and 26 (Sonoma) lines. The Sonoma desk took one adapter, one 24-line config and one line in `kit/desks.local.json`; the relay then needed its region in three places (the form, the region list, the `save_report` schema) its tool name in the relay's instructions, and, because Sonoma's feed has no ZIP, a rule that sends a city-only desk the city.
 
 Then build the relay against the desks' origins:
 
@@ -49,9 +49,10 @@ node kit/scripts/serve_site.mjs sites/king-county --port 8081 --open-as localhos
 node kit/scripts/serve_site.mjs sites/austin-shelter --port 8082 --open-as localhost
 node kit/scripts/serve_site.mjs sites/austin-311 --host ::1 --port 8083
 node kit/scripts/serve_site.mjs sites/sonoma --port 8084 --open-as localhost
+node kit/scripts/serve_site.mjs sites/hold-board --port 8085
 ```
 
-Open http://127.0.0.1:8080/. Each desk passes the specification's partner check from the relay's origin:
+Open http://127.0.0.1:8080/ (the relay) and http://127.0.0.1:8085/ (the Hold Board). Each desk passes the specification's partner check from the relay's origin:
 
 ```
 $ node kit/scripts/check_partner.mjs http://localhost:8084/sonoma_shelter_desk --origin http://127.0.0.1:8080
