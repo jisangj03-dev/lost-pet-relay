@@ -1,0 +1,6 @@
+Run 2026-12-16T01:58Z with: node kit/eval.mjs 55
+Austin, reclaimed strays and officer pickups taken in since 2026-10-22: 72 animals (51 skipped: no ZIP, or not a stray or officer pickup).
+none   words: top 1 11%, top 5 32%, not in first 50 3; median rank 11; median candidates 18
+agency words: top 1 82%, top 5 100%, not in first 50 0; median rank 1; median candidates 18
+owner  words: top 1 81%, top 5 97%, not in first 50 0; median rank 1; median candidates 18
+Examples of owner words: 36971: "blonde yorkshire terrier mix" -> rank 1; 37053: "white great pyrenees mix" -> rank 1; 35928: "fawn points and black manchester terrier - standard mix" -> rank 1
