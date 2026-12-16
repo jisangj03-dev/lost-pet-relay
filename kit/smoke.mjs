@@ -1,6 +1,23 @@
 // Smoke check: each desk's feed answers and the search filters work. node kit/smoke.mjs
 import assert from "node:assert/strict";
-import { personalData, fitWords } from "../relay/js/guard.js";
+import { personalData, fitWords, unknownIds } from "../relay/js/guard.js";
+assert.deepEqual(unknownIds("Record 39113 and 39121, ZIP 78702, 311 report 26-00393868, A757340", '{"id":"39113","area":"TX 78702"} 26-00393868 A757340'), ["39121"], "unknownIds flags only IDs nobody returned");
+assert.deepEqual(unknownIds("Record 38987 · Seattle, WA, 98105 · Sonoma, CA 95476", ""), ["38987"], "a ZIP after a state is not an ID");
+import { blockKey, sameBlockLinks } from "../relay/js/join.js";
+{
+  assert.equal(blockKey("1200 block of E 7th Street, AUSTIN, TX, 78702"), blockKey("1200 block of 7TH ST, AUSTIN, TX 78702"), "blockKey ignores street type and direction");
+  assert.equal(blockKey("AUSTIN, TX"), "", "no block, no key");
+  const sight = { desk: { name: "311", custody: false }, records: [{ id: "s1", kind: "loose dog", area: "7000 block of ELROY RD, AUSTIN, TX 78617", date: "2026-12-10", time: "09:00" }] };
+  const intake = { desk: { name: "AAC", custody: true }, records: [
+    { id: "a1", species: "Dog", area: "7000 block of Elroy Road, AUSTIN, TX, 78617", date: "2026-12-10", time: "10:30" },
+    { id: "a2", species: "Dog", area: "7000 block of Elroy Road, AUSTIN, TX, 78617", date: "2026-12-14", time: "10:30" },
+    { id: "a3", species: "Dog", area: "7000 block of Elroy Road, AUSTIN, TX, 78617", date: "2026-12-09", time: "10:30" }] };
+  const { notes: links, pairs } = sameBlockLinks([sight, intake]);
+  assert.equal(pairs.length, 1, "one pair");
+  assert.ok(links.get("AAC|a1")?.includes("report s1") && links.get("AAC|a1").includes("about 2 hours before"), "intake within 72 hours after a sighting on its block is linked");
+  assert.ok(!links.has("AAC|a2") && !links.has("AAC|a3"), "not linked after 72 hours or before the sighting");
+  assert.ok(links.get("311|s1")?.includes("ID a1"), "the sighting names the intake");
+}
 {
   // A long description is cut to whole words that fit, and the rest is reported, not sent.
   const long = "Rocky. Black lab mix, white patch on the chest, thin tail, green collar, about 1½ years old, ".repeat(3).trim();

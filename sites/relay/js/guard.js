@@ -22,3 +22,15 @@ export function fitWords(text, room) {
   }
   return { words: kept.join(" "), dropped: all.slice(kept.length).join(" ") };
 }
+
+// Record IDs as the four desks write them: Austin intakes "39113", Austin 311 "26-00393868",
+// King County and Sonoma "A757340". A five-digit number written after a state ("TX 78702",
+// "WA, 98105") is a ZIP, not an ID, so it is left out before matching.
+const ID = /\b(?:A\d{5,8}|\d{2}-\d{6,10}|\d{5,6})\b/g;
+
+/** IDs named in an answer that appear nowhere in what the desks returned, the report or the watch list. */
+export function unknownIds(answer, seenText) {
+  const seen = new Set(String(seenText || "").match(ID) || []);
+  const text = String(answer || "").replace(/\b[A-Z]{2},?\s+\d{5}(?:-\d{4})?\b/g, "");
+  return [...new Set(text.match(ID) || [])].filter((id) => !seen.has(id));
+}

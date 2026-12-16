@@ -601,6 +601,8 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       chat_filter: { chat_filter_type: "MINIMAL" },
     };
     const { result, slyData: returned } = await session.invoke(request, { parentSpan, chain, composition: ctx.composition });
+    // A site may keep what peers actually returned, to check its own agent's answer against it later.
+    globalThis.agenticWebResponseSeen?.({ url: entry.url, text: typeof result === "string" ? result : JSON.stringify(result) });
     // Keep only the fields this agent accepts back (allow.from_downstream). They join this
     // call's sly_data, never the text the model reads. "__proto__" would change the
     // object's prototype instead of adding a field, so it is skipped.
@@ -671,6 +673,14 @@ export async function runAgent(ctx, agentName, userText, parentSpan, chain) {
   if (!result.presentation) {
     result.presentation = local.presentationOutput.presentation
       || consolidateIntakePresentations(local.presentationOutput.children);
+  }
+  // A site may check its front agent's final answer in code (Lost Pet Relay: record IDs no desk returned).
+  if (ctx.isTop && agentName === ctx.frontMan) {
+    const note = globalThis.agenticWebAnswerCheck?.(result.text || "");
+    if (note) {
+      result.text = `${result.text || ""}\n\n${note}`;
+      ctx.trace.note("answer_check", { parent: parentSpan, ...source, note });
+    }
   }
   ctx.actions?.validatePresentation(result, local.allowedActionRefs);
   for (const ref of proposalRefs(result)) ctx.allowedActionRefs?.add(ref);

@@ -2,7 +2,8 @@
 // (localStorage). The assistant reads the report with get_report and asks the shelter
 // desks of the report's region, each after the visitor agrees on a consent card.
 import { DESKS } from "./desks.js";
-import { personalData, fitWords } from "./guard.js";
+import { sameBlockLinks } from "./join.js";
+import { personalData, fitWords, unknownIds } from "./guard.js";
 
 const KEY = "lost-pet-relay:v1";
 const REGIONS = {
@@ -94,6 +95,8 @@ class RelayPage {
       desks_for_region: region ? region.desks.map((id) => ({ name: DESKS[id].name, network_tool: DESKS[id].tool, page: DESKS[id].page, covers: DESKS[id].covers })) : [],
       all_desks: Object.values(DESKS).map((d) => ({ name: d.name, page: d.page })),
       watch_list: this.state.watch,
+      watch_list_is: "records the visitor saved earlier, not a search: do not present them as what a desk returned",
+      next_step: region ? `To check the shelters, call each of these network tools now with the report: ${region.desks.map((id) => DESKS[id].tool).join(", ")}.` : "",
       version: this.state.version,
       note: r ? "" : "No report saved yet. Ask the visitor for: lost or found, dog or cat, what it looks like, the date, the ZIP or city, and the region (Austin, King County or Sonoma County).",
     };
@@ -226,14 +229,26 @@ class RelayPage {
     const hosts = [...new Set(planned.map((p) => p.desk.feedHost))].join(" and ");
     if (!(await this.askConsent("Ask these desks?", lines, `Nothing else leaves this page. Each desk runs in your browser: it asks ${hosts} only for records since that date, then filters and sorts them by your report inside this browser, without sending the report on. These are static pages with no backend of ours: the request goes to each desk's frame in this browser, not to a server.`))) return;
     out.replaceChildren(el("p", { class: "muted" }, "Asking the desks…"));
-    const blocks = await Promise.all(planned.map(async (p) => {
-      try { return this.renderDeskResult(p, await this.callDesk(p.desk, "search_records", p.args)); }
-      catch (error) { return el("p", { class: "error" }, `${p.desk.name} did not answer: ${error.message}`); }
+    const answers = await Promise.all(planned.map(async (p) => {
+      try { return { p, result: await this.callDesk(p.desk, "search_records", p.args) }; }
+      catch (error) { return { p, error }; }
     }));
+    const links = sameBlockLinks(answers.filter((a) => a.result?.ok).map((a) => ({ desk: a.p.desk, records: a.result.records })));
+    const blocks = answers.map((a) => a.error ? el("p", { class: "error" }, `${a.p.desk.name} did not answer: ${a.error.message}`) : this.renderDeskResult(a.p, a.result, links.notes));
+    if (links.pairs.length) {
+      // Cross-desk: a loose-animal report, then an animal taken in on the same block soon after, among all records returned (not only the first five).
+      const box = el("div", { class: "desk-result" });
+      box.append(el("h3", {}, "Seen loose, then taken in on the same block"));
+      box.append(el("p", { class: "muted" }, "From the records the desks returned above, including ones not shown: a report and an intake on the same hundred block, the intake within 72 hours after. A lead, not proof that it is the same animal."));
+      const list = el("ul", { class: "cands" });
+      for (const { seen, taken, gap } of links.pairs.slice(0, 5)) list.append(el("li", {}, `${seen.desk.name} report ${seen.r.id} (${seen.r.kind_plain || seen.r.kind}, ${seen.r.date} ${seen.r.time || ""}), then ${gap} later ${taken.desk.name} ID ${taken.r.id}: ${[taken.r.species, taken.r.breed, taken.r.color].filter(Boolean).join(", ")} · ${taken.r.area}`));
+      box.append(list);
+      blocks.push(box);
+    }
     out.replaceChildren(...blocks, el("p", { class: "muted" }, "A record that fits is a lead, not a match: confirm it with the agency, in person or by phone. Ask the assistant to compare each one with your description."));
   }
 
-  renderDeskResult(p, result) {
+  renderDeskResult(p, result, links = new Map()) {
     const box = el("div", { class: "desk-result" });
     box.append(el("h3", {}, `${p.desk.name}${p.desk.custody ? "" : " · sightings, not animals in custody"}`));
     if (!result?.ok) { box.append(el("p", { class: "error" }, result?.reason || "No answer.")); return box; }
@@ -249,6 +264,8 @@ class RelayPage {
       li.append(el("p", {}, summary));
       const why = [r.matched_words?.length ? `shares: ${r.matched_words.join(", ")}` : "", r.near ? "in your ZIP or city" : "", r.sex_differs ? "listed as the other sex" : ""].filter(Boolean).join(" · ");
       if (why) li.append(el("p", { class: "muted" }, why[0].toUpperCase() + why.slice(1)));
+      const link = links.get(`${p.desk.name}|${r.id}`);
+      if (link) li.append(el("p", { class: "link-note" }, link));
       if (outcome || r.hold_note) li.append(el("p", { class: "hold" }, [outcome, r.status?.outcome_date ? "" : r.hold_note].filter(Boolean).join(" ")));
       const foot = el("p", {}, `ID ${r.id} · `);
       foot.append(el("a", { href: r.link, rel: "noopener" }, r.link_label || "Agency page"));
@@ -332,6 +349,15 @@ export class App {
 }
 
 globalThis.agenticWebRequestGuard = ({ url, requestText }) => App.page?.guard(url, requestText) || "";
+// What the desks returned in this page's life, so the assistant's final answer can be checked in code:
+// an ID no desk returned, and not in the report or watch list, is marked as unverified.
+const returned = [];
+globalThis.agenticWebResponseSeen = ({ text }) => { returned.push(String(text || "")); };
+globalThis.agenticWebAnswerCheck = (answer) => {
+  const page = App.page;
+  const ids = unknownIds(answer, [...returned, JSON.stringify(page?.state || {})].join("\n"));
+  return ids.length ? `Checked in code: no desk returned ${ids.length === 1 ? "ID" : "IDs"} ${ids.join(", ")} in this conversation, and ${ids.length === 1 ? "it is" : "they are"} not on your watch list. Treat ${ids.length === 1 ? "it" : "them"} as unverified until the desk's own page shows ${ids.length === 1 ? "it" : "them"}.` : "";
+};
 
 if (typeof document !== "undefined" && document.querySelector("#report")) {
   App.page = new RelayPage();
