@@ -28,11 +28,53 @@ function linkOf(value) {
   return m ? m[0] : "";
 }
 
+const INTAKE_PLAIN = {
+  "Stray": "Brought in as a stray",
+  "ACO - Impound": "Picked up by an animal protection officer",
+  "Returns": "Returned to the center after an adoption",
+  "Owner Surrender": "Given up by its owner",
+  "ACO - Owner Surrender": "Given up by its owner to an officer",
+  "Community Animal - Program": "Community cat program",
+  "Agency": "Transferred in from another agency",
+};
+
+/** Austin holds strays 72 hours from intake. Feed times are local, so add the hours without converting zones. */
+function strayHold(iso) {
+  const t = Date.parse(String(iso).slice(0, 19) + "Z");
+  if (!t) return "";
+  const end = new Date(t + 72 * 3600000).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  // Compare in the same shifted clock: Austin is UTC-6 (CST) through early March.
+  const past = t + 72 * 3600000 < Date.now() - 6 * 3600000;
+  return past ? `Austin's 72-hour stray hold from intake ended about ${end}; the animal may now be up for adoption or transfer` : `Austin's 72-hour stray hold from intake runs to about ${end}, Austin time`;
+}
+
+/** Owners and agencies name the same dog differently; each group counts as one word. */
+const SYNONYMS = [
+  ["pit", "pittie", "pitty", "pitbull", "staffordshire", "staffy", "amstaff", "bully"],
+  ["lab", "labrador", "retriever"],
+  ["shepherd", "gsd", "alsatian"],
+  ["husky", "malamute"],
+  ["chihuahua", "chi"],
+  ["doodle", "poodle", "labradoodle", "goldendoodle"],
+  ["white", "cream"],
+  ["brown", "chocolate", "tan", "fawn", "liver"],
+  ["grey", "gray", "blue", "silver"],
+  ["black", "ebony"],
+  ["tabby", "brown tabby", "orange tabby"],
+  ["orange", "ginger", "red"],
+  ["spotted", "merle", "tricolor", "tri"],
+];
+function variants(word) {
+  const group = SYNONYMS.find((g) => g.includes(word));
+  return group || [word];
+}
+
 /** Each adapter maps one agency feed to the desk's record shape. */
 export const ADAPTERS = {
   // Regional Animal Services of King County: lost reports from owners, found and adoptable animals.
   king_county: {
     dateField: "date",
+    idField: "animal_id",
     normalize(r) {
       const memo = clean(r.memo);
       const description = (memo.match(/Description:\s*(.*?)(?:\s+(?:Age|Location Lost|Lost Date|Found Near|Received on):|$)/) || [])[1] || "";
@@ -51,16 +93,20 @@ export const ADAPTERS = {
         description: description.slice(0, 400),
         now_at: r.record_type === "LOST" ? "" : clean(r.current_location),
         link: linkOf(r.link),
+        link_label: "This record on the county's public animal search",
+        photo: linkOf(r.image),
       };
     },
   },
   // Austin Animal Center intakes: every animal brought in, with where it was found.
   austin_intake: {
     dateField: "source_date",
+    idField: "animal_id",
     normalize(r) {
       return {
         id: r.animal_id,
         kind: (r.source_name || "").toLowerCase(),
+        kind_plain: INTAKE_PLAIN[r.source_name] || r.source_name || "",
         species: r.type || "",
         name: "",
         breed: r.primary_breed || "",
@@ -71,29 +117,39 @@ export const ADAPTERS = {
         date_label: "Taken in on",
         area: block(r.found_address).replace(/,\s*(United States|Un(known)?)$/i, ""),
         description: "",
-        now_at: "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702 (unless an outcome is shown)",
+        center: "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702",
+        hold_note: r.source_name === "Stray" ? strayHold(r.source_date) : "",
         link: CONFIG.recordPage || "",
+        link_label: `Austin Animal Services lost-and-found page (no page per animal; give the center ID ${r.animal_id})`,
       };
     },
     // The center's outcomes feed says whether an animal has already left, and how.
-    async status(id) {
-      const url = `https://datahub.austintexas.gov/resource/gsvs-ypi7.json?animal_id=${encodeURIComponent(id)}&$order=outcome_date%20DESC&$limit=1`;
-      const rows = await getJson(url);
-      if (!rows.length) return { outcome: "none recorded yet", note: "No outcome in the public feed: the animal may still be at the center. Call or visit to check." };
-      const o = rows[0];
-      return { outcome: o.outcome_status, outcome_date: day(o.outcome_date), name_given: o.name || "", days_in_shelter: o.days_in_shelter || "" };
+    // The center's outcomes feed says whether an animal has already left, and how.
+    // One query for a page of ids; the latest outcome per id wins.
+    async statusMany(ids) {
+      const out = {};
+      if (!ids.length) return out;
+      const list = ids.map((id) => `'${id}'`).join(",");
+      const url = `https://datahub.austintexas.gov/resource/gsvs-ypi7.json?$where=${encodeURIComponent(`animal_id in(${list})`)}&$order=outcome_date%20DESC&$limit=500`;
+      for (const o of await getJson(url)) {
+        if (!out[o.animal_id]) out[o.animal_id] = { outcome: o.outcome_status, outcome_date: day(o.outcome_date) };
+      }
+      for (const id of ids) out[id] ||= { outcome: "none recorded", note: "No outcome in the public feed when read: the animal may still be at the center. Call or visit to confirm." };
+      return out;
     },
   },
   // Austin 311 service requests: where loose animals were reported by residents.
   austin_311: {
     dateField: "sr_created_date",
+    idField: "sr_number",
     baseWhere: "sr_type_desc in('Animal Protection - Loose Dog','Animal Protection - Loose Animal Not Dog','Animal Protection - Found Animal Assistance')",
     normalize(r) {
       const type = (r.sr_type_desc || "").replace("Animal Protection - ", "");
       return {
         id: r.sr_number,
         kind: type.toLowerCase(),
-        species: /dog/i.test(type) && !/not dog/i.test(type) ? "Dog" : "",
+        kind_plain: `${type} reported to 311`,
+        species: /not dog/i.test(type) ? "Other" : /dog/i.test(type) ? "Dog" : "",
         name: "",
         breed: "",
         color: "",
@@ -104,8 +160,8 @@ export const ADAPTERS = {
         date_label: "Reported on",
         area: block(r.sr_location),
         description: `311 report "${type}", status ${r.sr_status_desc || "unknown"}`,
-        now_at: "",
         link: CONFIG.recordPage || "",
+        link_label: `Austin 311 (no public page per report; quote request ${r.sr_number})`,
       };
     },
   },
@@ -146,34 +202,42 @@ export class Desk {
     if (new Date(since) < new Date(today - (CONFIG.maxDays + 1) * DAY)) {
       return { ok: false, reason: `This desk searches at most the last ${CONFIG.maxDays} days. Use a later since date.` };
     }
-    const limit = Math.min(Math.max(Number(args.limit) || 12, 1), 25);
+    const limit = Math.min(Math.max(Number(args.limit) || 25, 1), 50);
     let rows = await Desk.fetchSince(since);
     const total = rows.length;
     if (args.species) {
       const want = SPECIES[String(args.species).toLowerCase()] || [String(args.species).toLowerCase()];
-      rows = rows.filter((r) => !r.species || want.includes(r.species.toLowerCase()));
+      rows = rows.filter((r) => want.includes(r.species.toLowerCase()));
     }
     if (args.kind) rows = rows.filter((r) => r.kind.includes(String(args.kind).toLowerCase()));
     if (args.area) {
       const parts = String(args.area).toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
       rows = rows.filter((r) => parts.some((p) => r.area.toLowerCase().includes(p)));
     }
-    const words = String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+    const words = [...new Set(String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2))];
     const scored = rows.map((r) => {
       const hay = `${r.breed} ${r.color} ${r.sex} ${r.description} ${r.name}`.toLowerCase();
-      return { r, hits: words.filter((w) => hay.includes(w)) };
+      return { r, hits: words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(hay))) };
     });
     scored.sort((x, y) => y.hits.length - x.hits.length || (y.r.date > x.r.date ? 1 : -1));
+    const page = scored.slice(0, limit).map(({ r, hits }) => ({ ...r, matched_words: hits }));
+    if (Desk.adapter.statusMany) {
+      const st = await Desk.adapter.statusMany(page.map((r) => r.id));
+      for (const r of page) r.status = st[r.id];
+    }
     return {
       ok: true,
       desk: CONFIG.name,
       source: CONFIG.sourceName,
       source_url: CONFIG.sourcePage,
+      license: CONFIG.license || "",
       read_at: new Date().toISOString(),
       searched: { since, species: args.species || "any", kind: args.kind || "any", area: args.area || "any", words: words.join(" ") },
       records_in_window: total,
-      matching: scored.length,
-      records: scored.slice(0, limit).map(({ r, hits }) => ({ ...r, matched_words: hits })),
+      pass_filters: scored.length,
+      share_a_word: scored.filter((x) => x.hits.length).length,
+      order: "Records that share more of the words (or a common name for them, like pittie for pit bull) come first, then the newest. Words only sort; they never remove a record.",
+      records: page,
       note: scored.length > limit ? `Showing the first ${limit} of ${scored.length}. Narrow the area or dates, or add words, to see others.` : "",
     };
   }
@@ -182,10 +246,12 @@ export class Desk {
   static async getRecord(args = {}) {
     const id = String(args.id || "").trim();
     if (!/^[A-Za-z0-9-]{3,20}$/.test(id)) return { ok: false, reason: "Give a record id exactly as a search returned it." };
-    const rows = await Desk.fetchSince(new Date(Date.now() - CONFIG.maxDays * DAY).toISOString().slice(0, 10));
-    const record = rows.find((r) => r.id === id);
-    if (!record) return { ok: false, reason: `No record ${id} in the last ${CONFIG.maxDays} days of this desk's feed.` };
-    const status = Desk.adapter.status ? await Desk.adapter.status(id) : null;
-    return { ok: true, desk: CONFIG.name, source: CONFIG.sourceName, read_at: new Date().toISOString(), record, status };
+    const a = Desk.adapter;
+    const where = [`${a.idField} = '${id}'`, a.baseWhere].filter(Boolean).join(" and ");
+    const rows = (await getJson(`${CONFIG.feed}?$where=${encodeURIComponent(where)}&$order=${encodeURIComponent(a.dateField + " DESC")}&$limit=1`)).map((r) => a.normalize(r));
+    const record = rows[0];
+    if (!record) return { ok: false, reason: `No record ${id} in this desk's feed.` };
+    if (a.statusMany) record.status = (await a.statusMany([id]))[id];
+    return { ok: true, desk: CONFIG.name, source: CONFIG.sourceName, source_url: CONFIG.sourcePage, license: CONFIG.license || "", read_at: new Date().toISOString(), record };
   }
 }

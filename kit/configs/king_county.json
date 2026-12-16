@@ -23,5 +23,6 @@
     "Which found dogs look like a pit bull and lab mix with a white chest?",
     "Can you put a hold on an animal for me?"
   ],
-  "areaExample": "98042, Kent"
+  "areaExample": "98042, Kent",
+  "license": "Public Domain (King County Open Data)"
 }

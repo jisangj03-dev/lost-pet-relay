@@ -31,7 +31,9 @@ const block = (name) => {
 };
 const grounding = block("grounding_rules")
   .replace(/^TODO: .*$/m, `This desk cannot place holds, reserve or adopt animals, file or change reports, contact the agency for the visitor, show photos, or see records older than ${c.maxDays} days. It is not run by the agency.`)
-  .replace("website_<read_action>", "website_search_records (its source_url)");
+  .replace("website_<read_action>", "website_search_records (its source_url)")
+  .replace("Never invent prices, availability, times, IDs, order numbers or statuses.", "Never invent dates, IDs, outcomes or statuses.")
+  .replace(/^Offer only what your tools can do\..*$/m, "Offer only what your tools can do: search records and read one record.");
 
 await rm(out, { recursive: true, force: true });
 await mkdir(out, { recursive: true });
@@ -41,7 +43,7 @@ await cp(path.join(KIT, "runtime"), path.join(out, "runtime"), { recursive: true
 const config = {
   name: c.name, adapter: c.adapter, feed: c.feed, sourceName: c.sourceName, sourcePage: c.sourcePage,
   recordPage: c.recordPage || "", maxDays: c.maxDays, covers: c.covers, kinds: c.kinds, kindHelp: c.kindHelp,
-  holdRule: c.holdRule || "",
+  holdRule: c.holdRule || "", license: c.license || "",
 };
 await writeFile(path.join(out, "js/desk-config.js"), `// Written by kit/make-desk.mjs from ${path.basename(configPath)}.\nexport const CONFIG = ${JSON.stringify(config, null, 2)};\n`);
 
@@ -101,9 +103,9 @@ You are the {site_name}, an unofficial desk that reads ${c.sourceName} live. It 
 {grounding_rules}
 How to work:
 - Call website_search_records first. Put species, area and dates from the request in its filters, and colors, breed and markings in words. When a pet was lost or found on a date, search from two days before it. If the request gives no date, search the last 30 days.
-- Compare every returned record with the description yourself. A breed or color name can differ between people and agencies (black lab and Labrador Retriever, tabby and brown tabby), so judge the whole description, not single words. List the closest records first, at most five: id, record type, what matches, what does not, where and when, and the official link. Say how many records you checked.
+- Compare every returned record with the description yourself. A breed or color name can differ between people and agencies (black lab and Labrador Retriever, tabby and brown tabby), so judge the whole description, not single words. List the closest records first, at most five: id, record type, what matches, what does not, where and when, and its link with the link's label as given. Give each one a confidence, high, medium or low, with the reason, and name what the record cannot show (a 311 report has no breed or color; an intake has no age or photo). Say how many records you checked and end with the source, its license and the time you read it.
 - If none fits, say so, and say what you searched, so the visitor can widen the area or dates.
-- For one record's details${c.adapter === "austin_intake" ? " or whether it has left the center" : ""}, call website_get_record.
+- For one record's details, call website_get_record.${c.adapter === "austin_intake" ? " Search results already carry each animal's latest outcome; an animal with an outcome has left the center." : ""}
 - A possible match is not a confirmed one: tell the visitor to confirm it with the agency, in person or by phone. ${c.holdRule ? c.holdRule.replace(/\s*\(.*?\)\.?$/, ".") + " So act quickly." : ""}
 - Never ask for or repeat a person's name, phone number, email or home address.
 {cruse_rules}

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lost Pet Relay · ask every shelter desk at once</title>
-  <meta name="description" content="Describe your lost or found pet once. An assistant on your own AI key asks each shelter's open agentic desk, after you agree, and shows which records fit and why.">
+  <title>Lost Pet Relay · one report, each shelter desk in your area</title>
+  <meta name="description" content="Describe your lost or found pet once. The site asks each desk for your area, over public shelter and 311 records, after you agree, and shows which records fit and why.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="relay.css">
   <link rel="stylesheet" href="assistant.css">
@@ -15,15 +15,15 @@
   <header class="hero">
     <div class="wrap">
       <p class="eyebrow">Lost Pet Relay</p>
-      <h1>Your dog has 72 hours.</h1>
-      <p class="lede">In Austin, a stray is held for 72 hours, then released for adoption or transfer. In King County, an animal nobody can identify is held for three days. Each shelter publishes its records in its own place, in its own words. Describe your pet once, and the assistant asks every shelter desk in your area for you.</p>
+      <h1>Your dog may have 72 hours.</h1>
+      <p class="lede">In Austin, a stray is held for 72 hours, then released for adoption or transfer. In King County, an animal nobody can identify is held for three days. Each shelter publishes its records in its own place, in its own words. Describe your pet once, and this site asks each desk for your area, with your consent.</p>
     </div>
   </header>
 
   <main class="wrap grid">
     <div class="side">
     <section class="card" aria-labelledby="report-heading">
-      <h2 id="report-heading">1 · Your report</h2>
+      <h2 id="report-heading">Your report</h2>
       <form id="report">
         <fieldset class="mode">
           <legend>I have</legend>
@@ -56,16 +56,17 @@
             <input type="text" name="area" maxlength="80" required placeholder="78744">
           </label>
         </div>
-        <p class="privacy">We never ask for your name, phone or address. The report stays in this browser; a shelter desk gets only a short request you see first.</p>
+        <p class="privacy">We never ask for your name, phone or address. The report is kept in this browser. A desk gets only a short search you see first, and the site refuses in code to send one with an email, phone number or street address. If you use the assistant, your messages also go to the AI provider you choose.</p>
         <button type="submit">Save report</button>
         <p id="report-status" role="status" aria-live="polite"></p>
       </form>
     </section>
 
     <section class="card" aria-labelledby="watch-heading">
-      <h2 id="watch-heading">3 · Watch list</h2>
+      <h2 id="watch-heading">Watch list</h2>
       <p id="watch-empty" class="muted">Records you or the assistant save show up here. Visit or call the shelter to confirm a match.</p>
       <ol id="watch" class="watch"></ol>
+      <button type="button" id="recheck">Check my watched records again</button>
       <button type="button" id="clear" class="link danger">Delete my report and watch list</button>
     </section>
 
@@ -76,8 +77,10 @@
     </section>
     </div>
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">2 · Ask the shelter desks</h2>
-      <p>Say "check the shelters". The assistant asks each desk for your region, after you allow it on a card, then compares every record with your description and explains what fits.</p>
+      <h2 id="assistant-heading">Ask the shelter desks</h2>
+      <p>Two ways, both through each desk's published open agentic web interface, each after you allow it. <strong>Check now</strong> needs no AI key: it runs the same search on every desk for your region and lists what each returned. <strong>The assistant</strong> (your own AI key) asks the desks' agents, then compares every record with your description and says how sure it is.</p>
+      <button type="button" id="check">Check the shelters now</button>
+      <div id="results" aria-live="polite"></div>
       <p class="assistant-note">Your messages, your report and the desks' answers go to the LLM provider you choose in the settings below, on your own key. You confirm anything that cannot be undone before it happens.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the desks directly (links below).</p>
       <div id="agent-app">

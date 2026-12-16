@@ -219,3 +219,5 @@ nsdeploy plans to move to a runtime built on the neuro-san TS package (nsdeploy 
 That runtime has no `website_*` tools yet. Before a site switches to it, move the edits
 above to it and check that it offers those tools and runs a partner network on the
 caller's model and step limit.
+
+Lost Pet Relay changes: `runner.js` calls `globalThis.agenticWebRequestGuard` (if a site sets one) before the consent card of a remote call and returns its refusal to the agent; `ui.js` shows the whole request on the consent card instead of its first 140 characters.

@@ -15,5 +15,6 @@ export const CONFIG = {
     "returns"
   ],
   "kindHelp": "stray = brought in by a finder; aco - impound = picked up by an animal protection officer; owner surrender; returns = returned after adoption",
-  "holdRule": "Stray pets are held for 72 hours and then are released for adoption or transfer (austintexas.gov, read 2026-12-16)."
+  "holdRule": "Stray pets are held for 72 hours and then are released for adoption or transfer (austintexas.gov, read 2026-12-16).",
+  "license": "Public domain unless noted (City of Austin Open Data terms)"
 };

@@ -24,5 +24,6 @@
     "Show stray cats taken in since December 10.",
     "Can you reserve a dog for me?"
   ],
-  "areaExample": "78745, Austin"
+  "areaExample": "78745, Austin",
+  "license": "Public domain unless noted (City of Austin Open Data terms)"
 }

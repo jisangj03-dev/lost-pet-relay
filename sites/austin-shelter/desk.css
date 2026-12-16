@@ -19,7 +19,7 @@ a { color: var(--desk); }
 .rec { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--desk); border-radius: 6px; padding: 12px 14px; }
 .rec p { margin: 0; }
 .rec-head { display: flex; gap: 10px; align-items: baseline; }
-.tag { font-size: .75rem; font-weight: 600; text-transform: capitalize; padding: 1px 8px; border-radius: 99px; background: #eef0f2; }
+.tag { font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #eef0f2; }
 .kind-lost { border-left-color: #b4232a; }
 .facts { color: var(--muted); font-size: .9rem; margin-top: 4px !important; }
 .desc { margin-top: 6px !important; }
@@ -29,3 +29,6 @@ a { color: var(--desk); }
 .assistant h2 { margin-top: 0; }
 .foot { color: var(--muted); font-size: .85rem; padding-bottom: 40px; }
 @media (max-width: 720px) { .search { grid-template-columns: 1fr 1fr; } .search .wide { grid-column: span 2; } }
+.hits { font-size: .8rem; color: var(--muted); margin-left: auto; }
+.status, .hold { font-size: .9rem; margin-top: 4px !important; }
+.hold { color: #8a3b12; font-weight: 600; }

@@ -36,6 +36,8 @@ class RelayPage {
     document.querySelector("#clear").addEventListener("click", () => {
       if (confirm("Delete your report and watch list from this browser? This cannot be undone.")) this.clearMyData();
     });
+    document.querySelector("#check").addEventListener("click", () => this.checkNow());
+    document.querySelector("#recheck").addEventListener("click", () => this.recheckWatch());
     this.fill();
     this.renderDesks();
     this.render();
@@ -101,7 +103,7 @@ class RelayPage {
     if (this.state.watch.some((w) => w.desk === args.desk && w.id === args.id)) return { ok: false, reason: "Already on the watch list." };
     if (this.state.watch.length >= 20) return { ok: false, reason: "The watch list holds 20 records. Remove one first." };
     if (args.link && !/^https:\/\//.test(args.link)) return { ok: false, reason: "The link must be an https link the desk returned." };
-    this.state.watch.push({ desk: args.desk, id: args.id, summary: args.summary, link: args.link || desk.page, saved: new Date().toISOString().slice(0, 10) });
+    this.state.watch.push({ desk: args.desk, id: args.id, summary: String(args.summary || "").slice(0, 200), link: args.link || desk.page, saved: new Date().toISOString().slice(0, 10), last: args.last || "" });
     this.persist();
     return { ok: true, watch_list: this.state.watch };
   }
@@ -131,6 +133,139 @@ class RelayPage {
     return { ok: true, deleted: check };
   }
 
+  /**
+   * Checked in code before any consent card for the assistant's partner calls
+   * (runtime/runner.js calls globalThis.agenticWebRequestGuard). A string is a refusal.
+   */
+  guard(url, text) {
+    if (text.length > 140) return `the request is ${text.length} characters; keep it to 140 or fewer`;
+    if (/[\w.+-]+@[\w-]+\.[a-z]/i.test(text)) return "it contains an email address";
+    if (/\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/.test(text)) return "it contains what looks like a phone number";
+    if (/\b\d{9,15}\b/.test(text)) return "it contains what looks like a microchip or account number";
+    if (/\b\d{1,6}\s+(?:[a-z]+\s+){0,3}(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|ct|court|way|loop|pl|place|cir|circle|pkwy|trl)\b/i.test(text)) return "it contains a street address; use a ZIP code or city";
+    const region = REGIONS[this.state.report?.region];
+    let origin = "";
+    try { origin = new URL(url).origin; } catch { return "the desk address is not valid"; }
+    if (region && !region.desks.some((id) => DESKS[id].origin === origin)) return `that desk does not cover the report's region (${region.label})`;
+    return "";
+  }
+
+  /** The searches the button sends: one per desk of the report's region, built from the report only. */
+  plannedSearches() {
+    const r = this.state.report;
+    if (!r) return [];
+    const since = new Date(Date.parse(r.date) - 2 * 86400000).toISOString().slice(0, 10);
+    const area = r.area.split(",")[0].trim();
+    return REGIONS[r.region].desks.map((id) => {
+      const desk = DESKS[id];
+      const args = { since, area, words: r.looks.slice(0, 200) };
+      if (desk.custody || r.species === "dog") args.species = r.species;
+      else args.kind = "loose animal not dog";
+      if (id === "king_county") args.kind = r.mode === "found" ? "lost" : "found";
+      return { id, desk, args };
+    });
+  }
+
+  /** Ask a desk through its published action bridge (spec: cross-site actions), no AI involved. */
+  async callDesk(desk, name, args) {
+    const { ActionBridgeClient } = await import("../runtime/action-transport.js");
+    const client = new ActionBridgeClient(desk.bridge, desk.name);
+    try {
+      await client.connect();
+      return await client.request("execute", { name, args, requestId: crypto.randomUUID(), slyData: {} });
+    } finally {
+      client.dispose();
+    }
+  }
+
+  /** Show exactly what goes to which site and wait for the visitor's yes. */
+  askConsent(title, lines) {
+    return new Promise((resolve) => {
+      const dialog = el("dialog", { class: "consent" });
+      dialog.append(el("h3", {}, title));
+      const list = el("ul");
+      for (const line of lines) list.append(el("li", {}, line));
+      const yes = el("button", { type: "button" }, "Ask them");
+      const no = el("button", { type: "button", class: "link" }, "Cancel");
+      const done = (answer) => { dialog.close(); dialog.remove(); resolve(answer); };
+      yes.addEventListener("click", () => done(true));
+      no.addEventListener("click", () => done(false));
+      dialog.addEventListener("cancel", () => done(false));
+      dialog.append(list, el("p", { class: "muted" }, "Nothing else leaves this page. The desks read public records and keep nothing."), yes, no);
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  async checkNow() {
+    const out = document.querySelector("#results");
+    const planned = this.plannedSearches();
+    if (!planned.length) { out.replaceChildren(el("p", { class: "muted" }, "Save your report first.")); return; }
+    const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets: ${JSON.stringify(p.args)}`);
+    if (!(await this.askConsent("Ask these desks?", lines))) return;
+    out.replaceChildren(el("p", { class: "muted" }, "Asking the desks…"));
+    const blocks = await Promise.all(planned.map(async (p) => {
+      try { return this.renderDeskResult(p, await this.callDesk(p.desk, "search_records", p.args)); }
+      catch (error) { return el("p", { class: "error" }, `${p.desk.name} did not answer: ${error.message}`); }
+    }));
+    out.replaceChildren(...blocks, el("p", { class: "muted" }, "A record that fits is a lead, not a match: confirm it with the agency, in person or by phone. Ask the assistant to compare each one with your description."));
+  }
+
+  renderDeskResult(p, result) {
+    const box = el("div", { class: "desk-result" });
+    box.append(el("h3", {}, `${p.desk.name}${p.desk.custody ? "" : " · sightings, not animals in custody"}`));
+    if (!result?.ok) { box.append(el("p", { class: "error" }, result?.reason || "No answer.")); return box; }
+    const read = new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    box.append(el("p", { class: "muted" }, `${result.pass_filters} of ${result.records_in_window} records since ${result.searched.since} fit; ${result.share_a_word} share a word with your description. Showing the first 5. Source: ${result.source}. License: ${result.license}. Read ${read}.`));
+    const list = el("ol", { class: "cands" });
+    for (const r of result.records.slice(0, 5)) {
+      const li = el("li");
+      const outcome = r.status?.outcome_date ? `Left the center: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
+      const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
+      li.append(el("p", {}, summary));
+      if (r.matched_words?.length) li.append(el("p", { class: "muted" }, `Shares: ${r.matched_words.join(", ")}`));
+      if (outcome || r.hold_note) li.append(el("p", { class: "hold" }, [outcome, r.status?.outcome_date ? "" : r.hold_note].filter(Boolean).join(" ")));
+      const foot = el("p", {}, `ID ${r.id} · `);
+      foot.append(el("a", { href: r.link, rel: "noopener" }, r.link_label || "Agency page"));
+      const watch = el("button", { type: "button", class: "link" }, "Watch");
+      watch.addEventListener("click", () => {
+        const res = this.saveCandidate({ desk: p.desk.name, id: r.id, summary, link: r.link, last: r.status?.outcome_date ? r.status.outcome : "" });
+        watch.textContent = res.ok ? "Watching" : res.reason;
+        watch.disabled = true;
+      });
+      foot.append(" · ", watch);
+      li.append(foot);
+      list.append(li);
+    }
+    box.append(list);
+    return box;
+  }
+
+  /** Ask each watched record's desk for it again and say what changed since the last check. */
+  async recheckWatch() {
+    if (!this.state.watch.length) return;
+    const byDesk = new Map(Object.values(DESKS).map((d) => [d.name, d]));
+    const desks = [...new Set(this.state.watch.map((w) => w.desk))].map((n) => byDesk.get(n)).filter(Boolean);
+    const lines = desks.map((d) => `${d.name} (${d.origin}) gets the ids: ${this.state.watch.filter((w) => w.desk === d.name).map((w) => w.id).join(", ")}`);
+    if (!(await this.askConsent("Check your watched records again?", lines))) return;
+    const now = new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    for (const w of this.state.watch) {
+      try {
+        const res = await this.callDesk(byDesk.get(w.desk), "get_record", { id: w.id });
+        if (!res?.ok) { w.note = `The desk said: ${res?.reason || "no answer"}. Checked ${now}.`; continue; }
+        const st = res.record.status;
+        const key = st?.outcome_date ? st.outcome : "";
+        const shown = st ? (st.outcome_date ? `${st.outcome}, ${st.outcome_date}` : st.outcome) : "the desk has no outcome feed";
+        w.note = key !== (w.last || "") ? `Changed since you last looked: ${shown} (was ${w.last || "nothing recorded"}). Checked ${now}.` : `Outcome: ${shown}. No change. Checked ${now}.`;
+        w.last = key;
+        w.checked = now;
+      } catch (error) {
+        w.note = `Could not reach the desk: ${error.message}`;
+      }
+    }
+    this.persist();
+  }
+
   renderDesks() {
     const list = document.querySelector("#desks");
     list.replaceChildren(...Object.values(DESKS).map((d) => {
@@ -149,7 +284,9 @@ class RelayPage {
       const a = el("a", { href: w.link, rel: "noopener" }, `${w.desk} · ${w.id}`);
       const remove = el("button", { type: "button", class: "link" }, "Remove");
       remove.addEventListener("click", () => this.removeCandidate(w));
-      li.append(a, el("p", {}, w.summary), remove);
+      li.append(a, el("p", {}, w.summary));
+      if (w.note) li.append(el("p", { class: "hold" }, w.note));
+      li.append(remove);
       return li;
     }));
   }
@@ -158,6 +295,8 @@ class RelayPage {
 export class App {
   static page = null;
 }
+
+globalThis.agenticWebRequestGuard = ({ url, requestText }) => App.page?.guard(url, requestText) || "";
 
 if (typeof document !== "undefined" && document.querySelector("#report")) {
   App.page = new RelayPage();

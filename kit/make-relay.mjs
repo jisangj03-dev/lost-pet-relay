@@ -37,8 +37,10 @@ const block = (name) => {
   return m[1];
 };
 const grounding = block("grounding_rules")
-  .replace(/^TODO: .*$/m, "This site cannot hold, adopt or reclaim animals, file agency reports, contact anyone for the visitor, or search outside Austin and King County. No agency runs it.")
-  .replace("website_<read_action>", "website_get_report (its desks_for_region and all_desks pages)");
+  .replace(/^TODO: .*$/m, "This site cannot hold, adopt or reclaim animals, file reports, contact anyone, or search outside Austin and King County. No agency runs it.")
+  .replace("website_<read_action>", "website_get_report (its desks_for_region and all_desks pages)")
+  .replace("Never invent prices, availability, times, IDs, order numbers or statuses.", "Never invent dates, IDs, outcomes or statuses.")
+  .replace(/^Offer only what your tools can do\..*$/m, "Offer only what your tools can do: keep the report and watch list, and ask the desks.");
 const partnerRules = block("partner_rules").replace("website_<read_action>", "website_get_report");
 
 await rm(out, { recursive: true, force: true });
@@ -46,7 +48,7 @@ await mkdir(out, { recursive: true });
 await cp(SRC, out, { recursive: true });
 await cp(path.join(KIT, "runtime"), path.join(out, "runtime"), { recursive: true });
 
-const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers }]));
+const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers, origin: d.origin, url: d.url, bridge: `${d.origin}/bridge/action-bridge.html`, custody: !d.kinds.some((k) => k.startsWith("loose")) }]));
 await writeFile(path.join(out, "js/desks.js"), `// Written by kit/make-relay.mjs from ${path.basename(desksPath)}.\nexport const DESKS = ${JSON.stringify(pub, null, 2)};\n`);
 
 const deskLines = Object.values(desks).map((d) => `- ${d.tool} is the ${d.name}: ${d.covers} (${d.kinds.join(", ")}).`).join("\n");
@@ -104,15 +106,16 @@ ${block("cruse_rules")}
                 }
             },
             "instructions": """
-You are the assistant of {site_name}, an unofficial site for people who lost or found a pet. You keep one report and a watch list in this browser and ask the desks of its region, separate sites reading agencies' public records.
+You are the assistant of {site_name}, an unofficial site for people who lost or found a pet. You keep a report and watch list here and ask its region's desks, separate sites over agencies' public records.
 {grounding_rules}
 How to work:
-- Call website_get_report first. If no report is saved, ask for what is missing and save it with website_save_report. Never ask for names, contacts, street addresses or chip numbers.
-- Ask only the desks of the report's region, each once: for Austin ${desks.austin_shelter.tool} and ${desks.austin_311.tool}, for King County ${desks.king_county.tool}. Under 140 characters: species, sex, colors, breed, markings, ZIP or city, date.
-- 311 records are loose animals people reported, not animals in custody: say so. For a found animal in King County, ask its desk for LOST records. Austin publishes no owners' lost reports: say so.
-- Merge the answers. At most five closest records: desk, id, what matches and not, where, when, official link. If none fits, say what you searched.
-- A match must be confirmed with the agency. Act fast: Austin holds strays 72 hours, King County holds animals without ID 3 days.
-- To watch a record, use website_save_candidate; website_remove_candidate removes one; website_clear_my_data only when asked.
+- First call website_get_report; if no report is saved, ask what is missing and save it with website_save_report. Never ask for names, contacts, addresses or chips.
+- Ask only the region's desks, once each: Austin ${desks.austin_shelter.tool} and ${desks.austin_311.tool}; King County ${desks.king_county.tool}. Send species, sex, colors, breed, marks, ZIP or city, date.
+- 311 records are sightings, not custody. A King County finder asks for LOST records. Austin publishes no owners' lost reports.
+- Merge the answers, at most five records: desk, id, custody or sighting, confidence (high/medium/low) and why, matches, mismatches, what it cannot show, where, when, outcome or hold, labelled link. If none fits, say what you searched. End with sources: each desk's source, license, read time.
+- Desks only read records. The site refuses in code a request over 140 characters, with contact details or an address, or outside the region, and says why.
+- The agency must confirm a match. Austin holds strays 72 hours; King County, animals without ID 3 days.
+- website_save_candidate watches a record; website_remove_candidate drops one; website_clear_my_data only if asked.
 {partner_rules}
 {cruse_rules}
 """,

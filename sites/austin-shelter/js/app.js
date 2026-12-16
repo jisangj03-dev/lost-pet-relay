@@ -36,34 +36,14 @@ class DeskPage {
 
   /** Search the records and show them on the page. */
   async search(args = {}) {
-    this.summary.textContent = "Reading the agency's feed…";
-    let result;
-    try {
-      result = await Desk.search(args);
-    } catch (error) {
-      this.summary.textContent = `Could not read the feed: ${error.message}`;
-      throw error;
-    }
-    if (!result.ok) {
-      this.summary.textContent = result.reason;
-      return result;
-    }
-    this.render(result);
-    return result;
-  }
-
-  /** One record by id, with its latest outcome when the feed has one. */
-  async getRecord(args = {}) {
-    return Desk.getRecord(args);
-  }
-
-  render(result) {
-    const s = result.searched;
-    this.summary.textContent = `${result.matching} of ${result.records_in_window} records since ${s.since} match (animal: ${s.species}, type: ${s.kind}, area: ${s.area}${s.words ? `, words: ${s.words}` : ""}). Read ${new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.`;
+    const filters = `animal: ${s.species}, type: ${s.kind}, area: ${s.area}`;
+    const wordsPart = s.words ? ` ${result.share_a_word} of them share one of your words (${s.words}) and come first.` : "";
+    this.summary.textContent = `${result.pass_filters} of ${result.records_in_window} records since ${s.since} fit ${filters}.${wordsPart} Read ${new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })} from ${result.source}.`;
     this.list.replaceChildren(...result.records.map((r) => {
       const item = el("li", { class: `rec kind-${r.kind.replace(/[^a-z]+/g, "-")}` });
       const head = el("p", { class: "rec-head" });
-      head.append(el("span", { class: "tag" }, r.kind || "record"), el("strong", {}, [r.species, r.breed].filter(Boolean).join(" · ") || "Animal"));
+      head.append(el("span", { class: "tag" }, r.kind_plain || r.kind || "record"), el("strong", {}, [r.species, r.breed].filter(Boolean).join(" · ") || "Animal"));
+      if (r.matched_words?.length) head.append(el("span", { class: "hits" }, `shares: ${r.matched_words.join(", ")}`));
       item.append(head);
       const facts = [
         r.color && `Color: ${r.color}`,
@@ -71,12 +51,18 @@ class DeskPage {
         r.age && `Age: ${r.age}`,
         `${r.date_label}: ${r.date}${r.time ? ` ${r.time}` : ""}`,
         r.area && `Where: ${r.area}`,
-        r.now_at && `Now at: ${r.now_at}`,
+        r.now_at && `Now: ${r.now_at}`,
       ].filter(Boolean);
       item.append(el("p", { class: "facts" }, facts.join(" · ")));
+      if (r.status) {
+        const left = r.status.outcome_date ? `Left the center: ${r.status.outcome} on ${r.status.outcome_date}` : `No outcome recorded when read. Brought to ${r.center}; call or visit to confirm.`;
+        item.append(el("p", { class: "status" }, left));
+      }
+      if (r.hold_note && !r.status?.outcome_date) item.append(el("p", { class: "hold" }, r.hold_note));
       if (r.description) item.append(el("p", { class: "desc" }, r.description));
-      const foot = el("p", { class: "rec-foot" }, `ID ${r.id} `);
-      if (r.link) foot.append(el("a", { href: r.link, rel: "noopener" }, "Official page"));
+      const foot = el("p", { class: "rec-foot" }, `ID ${r.id} · `);
+      if (r.link) foot.append(el("a", { href: r.link, rel: "noopener" }, r.link_label || "Agency page"));
+      if (r.photo) foot.append(" · ", el("a", { href: r.photo, rel: "noopener" }, "Photo (agency site)"));
       item.append(foot);
       return item;
     }));

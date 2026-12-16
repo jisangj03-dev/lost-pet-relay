@@ -543,6 +543,13 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
     const host = hostOfUrl(entry.url);
     const parsed = parseExternalAgent(entry.url, ctx.baseOrigin);
     const budgetKey = `${parsed.origin}::${parsed.agentName}`;
+    // A site may check outbound requests in code before any card or contact
+    // (Lost Pet Relay: length, contact details, region). Its reason goes back to the agent.
+    const refusal = globalThis.agenticWebRequestGuard?.({ url: entry.url, requestText });
+    if (refusal) {
+      ctx.trace.note("request_guard", { parent: parentSpan, origin: ctx.displayOrigin, target: entry.url, reason: refusal });
+      return `Not sent to ${entry.label || host}: ${refusal}. Fix the request and try again, or continue without it.`;
+    }
     // The limits come before the card, so the visitor is only asked about a call
     // that will run.
     const budgetReason = consumeRemoteBudget(ctx.composition, budgetKey);

@@ -30,3 +30,16 @@ button[type=submit] { font: inherit; font-weight: 600; padding: 9px 16px; border
 .foot { color: var(--muted); font-size: .85rem; padding: 24px 20px 40px; }
 #agent-app { --ns-primary: #a3341f; --ns-accent: #a3341f; }
 @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } #assistant { position: static; } }
+#check { margin: 4px 0 14px; }
+#recheck { margin: 8px 0; }
+#check, #recheck { font: inherit; font-weight: 600; padding: 9px 16px; border: 0; border-radius: 6px; background: var(--brand); color: #fff; cursor: pointer; }
+.desk-result { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.desk-result h3 { font-size: 1rem; margin: 0 0 4px; }
+.cands { padding-left: 20px; }
+.cands li { margin-bottom: 10px; }
+.cands p, .watch p { margin: 2px 0; }
+.hold { color: #8a3b12; font-weight: 600; }
+.error { color: #a3341f; }
+dialog.consent { max-width: 640px; border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; }
+dialog.consent li { font-family: ui-monospace, monospace; font-size: .85rem; margin-bottom: 6px; word-break: break-word; }
+dialog.consent button + button { margin-left: 12px; }

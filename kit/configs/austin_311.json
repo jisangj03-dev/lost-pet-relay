@@ -23,5 +23,6 @@
     "How many loose dog reports came in yesterday?",
     "Can you file a 311 report for me?"
   ],
-  "areaExample": "78745"
+  "areaExample": "78745",
+  "license": "Public Domain (City of Austin Open Data)"
 }
