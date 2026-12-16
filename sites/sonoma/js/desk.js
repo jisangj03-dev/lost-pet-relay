@@ -44,8 +44,9 @@ function strayHold(iso) {
   const t = Date.parse(String(iso).slice(0, 19) + "Z");
   if (!t) return "";
   const end = new Date(t + 72 * 3600000).toLocaleString("en-US", { timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  // Compare in the same shifted clock: Austin is UTC-6 (CST) through early March.
-  const past = t + 72 * 3600000 < Date.now() - 6 * 3600000;
+  // Compare on the same local clock: Austin's time now, daylight saving included.
+  const austinNow = Date.parse(new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).replace(" ", "T") + "Z");
+  const past = t + 72 * 3600000 < austinNow;
   return past ? `Austin's 72-hour stray hold from intake ended about ${end}; the animal may now be up for adoption or transfer` : `Austin's 72-hour stray hold from intake runs to about ${end}, Austin time`;
 }
 
@@ -121,21 +122,22 @@ export const ADAPTERS = {
         center: "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702",
         hold_note: r.source_name === "Stray" ? strayHold(r.source_date) : "",
         link: CONFIG.recordPage || "",
-        link_label: `Austin Animal Services lost-and-found page (no page per animal; give the center ID ${r.animal_id})`,
+        link_label: `Austin Animal Services lost-and-found page (the open feed has no link per animal; give the center ID ${r.animal_id})`,
       };
     },
     // The center's outcomes feed says whether an animal has already left, and how.
-    // One query for a page of ids; the latest outcome per id wins.
-    async statusMany(ids) {
-      const out = {};
-      if (!ids.length) return out;
-      const list = ids.map((id) => `'${id}'`).join(",");
+    // One query for a page of records; each record gets the latest outcome dated on or after its own intake,
+    // so an earlier stay's outcome is never shown for a later intake.
+    async statusMany(records) {
+      if (!records.length) return [];
+      const list = [...new Set(records.map((r) => `'${r.id}'`))].join(",");
       const url = `https://datahub.austintexas.gov/resource/gsvs-ypi7.json?$where=${encodeURIComponent(`animal_id in(${list})`)}&$order=outcome_date%20DESC&$limit=500`;
-      for (const o of await getJson(url)) {
-        if (!out[o.animal_id]) out[o.animal_id] = { outcome: o.outcome_status, outcome_date: day(o.outcome_date) };
-      }
-      for (const id of ids) out[id] ||= { outcome: "none recorded", note: "No outcome in the public feed when read: the animal may still be at the center. Call or visit to confirm." };
-      return out;
+      const outcomes = await getJson(url);
+      return records.map((r) => {
+        const o = outcomes.find((x) => x.animal_id === r.id && day(x.outcome_date) >= r.date);
+        return o ? { outcome: o.outcome_status, outcome_date: day(o.outcome_date) }
+          : { outcome: "none recorded", note: "No outcome after this intake in the public feed when read: the animal may still be at the center. Call or visit to confirm." };
+      });
     },
   },
   // Austin 311 service requests: where loose animals were reported by residents.
@@ -174,12 +176,12 @@ export const ADAPTERS = {
       return {
         id: r.id,
         kind: (r.intake_type || "").toLowerCase(),
-        kind_plain: { STRAY: "Stray brought to the shelter", CONFISCATE: "Taken in by an officer", QUARANTINE: "Held in quarantine", "OWNER SURRENDER": "Given up by its owner" }[r.intake_type] || (r.intake_type || "").toLowerCase(),
+        kind_plain: { STRAY: "Stray brought to the shelter", CONFISCATE: "Confiscated by an officer", QUARANTINE: "Held in quarantine", "OWNER SURRENDER": "Given up by its owner" }[r.intake_type] || (r.intake_type || "").toLowerCase(),
         species: r.type || "",
         name: "",
         breed: r.breed || "",
         color: r.color || "",
-        sex: r.sex || "",
+        sex: { SPAYED: "Female (spayed)", NEUTERED: "Male (neutered)" }[(r.sex || "").toUpperCase()] || r.sex || "",
         age: "",
         date: day(r.intake_date),
         date_label: "Taken in on",
@@ -188,7 +190,7 @@ export const ADAPTERS = {
         center: "Sonoma County Animal Services, 1247 Century Ct, Santa Rosa, CA 95403",
         status: r.outcome_type ? { outcome: r.outcome_type.toLowerCase(), outcome_date: day(r.outcome_date) } : { outcome: "none recorded", note: "No outcome in the public feed when read: the animal may still be at the shelter. Call or visit to confirm." },
         link: CONFIG.recordPage || "",
-        link_label: `Sonoma County Animal Services found-pets page (no page per animal; give the shelter ID ${r.id})`,
+        link_label: `Sonoma County Animal Services found-pets page (the open feed has no link per animal; give the shelter ID ${r.id})`,
       };
     },
   },
@@ -239,7 +241,10 @@ export class Desk {
       const want = SPECIES[String(args.species).toLowerCase()] || [String(args.species).toLowerCase()];
       rows = rows.filter((r) => want.includes(r.species.toLowerCase()));
     }
-    if (args.kind) rows = rows.filter((r) => r.kind.includes(String(args.kind).toLowerCase()));
+    if (args.kind) {
+      const kinds = String(args.kind).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
+      rows = rows.filter((r) => kinds.some((k) => r.kind.includes(k)));
+    }
     if (args.area) {
       const parts = String(args.area).toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
       rows = rows.filter((r) => parts.some((p) => r.area.toLowerCase().includes(p)));
@@ -247,13 +252,16 @@ export class Desk {
     const words = [...new Set(String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)))];
     const scored = rows.map((r) => {
       const hay = `${r.breed} ${r.color} ${r.sex} ${r.description} ${r.name}`.toLowerCase();
-      return { r, hits: words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(hay))) };
+      const hits = words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(hay)));
+      // A word found in the breed counts twice, so a breed match outranks two colors.
+      const score = hits.length + hits.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(r.breed.toLowerCase()))).length;
+      return { r, hits, score };
     });
-    scored.sort((x, y) => y.hits.length - x.hits.length || (y.r.date > x.r.date ? 1 : -1));
+    scored.sort((x, y) => y.score - x.score || (y.r.date > x.r.date ? 1 : -1));
     const page = scored.slice(0, limit).map(({ r, hits }) => ({ ...r, matched_words: hits }));
     if (Desk.adapter.statusMany) {
-      const st = await Desk.adapter.statusMany(page.map((r) => r.id));
-      for (const r of page) r.status = st[r.id];
+      const st = await Desk.adapter.statusMany(page);
+      page.forEach((r, i) => { r.status = st[i]; });
     }
     return {
       ok: true,
@@ -281,7 +289,7 @@ export class Desk {
     const rows = (await getJson(`${CONFIG.feed}?$where=${encodeURIComponent(where)}&$order=${encodeURIComponent(a.dateField + " DESC")}&$limit=1`)).map((r) => a.normalize(r));
     const record = rows[0];
     if (!record) return { ok: false, reason: `No record ${id} in this desk's feed.` };
-    if (a.statusMany) record.status = (await a.statusMany([id]))[id];
+    if (a.statusMany) record.status = (await a.statusMany([record]))[0];
     return { ok: true, desk: CONFIG.name, source: CONFIG.sourceName, source_url: CONFIG.sourcePage, license: CONFIG.license || "", read_at: new Date().toISOString(), record };
   }
 }

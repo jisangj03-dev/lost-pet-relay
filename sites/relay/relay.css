@@ -19,7 +19,7 @@ input, select, textarea { font: inherit; color: var(--ink); padding: 8px 10px; b
 .mode { border: 0; padding: 0; margin: 0 0 10px; display: flex; gap: 16px; }
 .mode legend { font-size: .85rem; color: var(--muted); padding: 0; margin-bottom: 4px; }
 .mode label { display: inline-flex; gap: 6px; color: var(--ink); font-size: 1rem; }
-button[type=submit] { font: inherit; font-weight: 600; padding: 9px 16px; border: 0; border-radius: 6px; background: var(--brand); color: #fff; cursor: pointer; }
+button[type=submit], dialog.consent button:not(.link) { font: inherit; font-weight: 600; padding: 9px 16px; border: 0; border-radius: 6px; background: var(--brand); color: #fff; cursor: pointer; }
 .privacy, .muted { color: var(--muted); font-size: .85rem; }
 .link { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
 .danger { color: #8a1c12; font-size: .85rem; margin-top: 8px; }

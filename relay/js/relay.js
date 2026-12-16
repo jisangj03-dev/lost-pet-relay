@@ -135,8 +135,8 @@ class RelayPage {
   }
 
   /**
-   * Checked in code before any consent card for the assistant's partner calls
-   * (runtime/runner.js calls globalThis.agenticWebRequestGuard). A string is a refusal.
+   * Checked in code before any consent card, on both paths: the assistant's partner calls
+   * (runtime/runner.js calls globalThis.agenticWebRequestGuard) and Check now. A string is a refusal.
    */
   guard(url, text) {
     if (text.length > 140) return `the request is ${text.length} characters; keep it to 140 or fewer`;
@@ -161,10 +161,10 @@ class RelayPage {
       const desk = DESKS[id];
       // A desk whose feed names only the city gets the city, not the ZIP.
       const area = desk.cityOnly ? parts.find((p) => !/^\d/.test(p)) || parts[0] : parts[0];
-      const args = { since, area, words: r.looks.slice(0, 200) };
+      const args = { since, area, words: r.looks.slice(0, 100) };
       if (desk.custody || r.species === "dog") args.species = r.species;
       else args.kind = "loose animal not dog";
-      if (id === "king_county") args.kind = r.mode === "found" ? "lost" : "found";
+      if (id === "king_county") args.kind = r.mode === "found" ? "lost" : "found, adoptable";
       return { id, desk, args };
     });
   }
@@ -182,7 +182,7 @@ class RelayPage {
   }
 
   /** Show exactly what goes to which site and wait for the visitor's yes. */
-  askConsent(title, lines) {
+  askConsent(title, lines, note) {
     return new Promise((resolve) => {
       const dialog = el("dialog", { class: "consent" });
       dialog.append(el("h3", {}, title));
@@ -194,7 +194,7 @@ class RelayPage {
       yes.addEventListener("click", () => done(true));
       no.addEventListener("click", () => done(false));
       dialog.addEventListener("cancel", () => done(false));
-      dialog.append(list, el("p", { class: "muted" }, "Nothing else leaves this page. The desks read public records and keep nothing."), yes, no);
+      dialog.append(list, el("p", { class: "muted" }, note), yes, no);
       document.body.append(dialog);
       dialog.showModal();
     });
@@ -204,8 +204,15 @@ class RelayPage {
     const out = document.querySelector("#results");
     const planned = this.plannedSearches();
     if (!planned.length) { out.replaceChildren(el("p", { class: "muted" }, "Save your report first.")); return; }
+    // The same code guard as the assistant's partner calls: nothing is sent if any request fails it.
+    const refused = planned.map((p) => [p.desk.name, this.guard(p.desk.bridge, Object.values(p.args).join(" "))]).filter(([, why]) => why);
+    if (refused.length) {
+      out.replaceChildren(el("p", { class: "error" }, `Nothing was sent: ${refused.map(([name, why]) => `the request to ${name} was refused because ${why}`).join("; ")}. Edit "How it looks" and save again.`));
+      return;
+    }
     const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets only: ${Object.entries(p.args).map(([k, v]) => `${k} "${v}"`).join(", ")}`);
-    if (!(await this.askConsent("Ask these desks?", lines))) return;
+    const hosts = [...new Set(planned.map((p) => p.desk.feedHost))].join(" and ");
+    if (!(await this.askConsent("Ask these desks?", lines, `Nothing else leaves this page. Each desk asks ${hosts} only for records since that date, from your browser, and matches the area and words there. None of these sites has a server that stores your request.`))) return;
     out.replaceChildren(el("p", { class: "muted" }, "Asking the desks…"));
     const blocks = await Promise.all(planned.map(async (p) => {
       try { return this.renderDeskResult(p, await this.callDesk(p.desk, "search_records", p.args)); }
@@ -250,7 +257,8 @@ class RelayPage {
     const byDesk = new Map(Object.values(DESKS).map((d) => [d.name, d]));
     const desks = [...new Set(this.state.watch.map((w) => w.desk))].map((n) => byDesk.get(n)).filter(Boolean);
     const lines = desks.map((d) => `${d.name} (${d.origin}) gets the ids: ${this.state.watch.filter((w) => w.desk === d.name).map((w) => w.id).join(", ")}`);
-    if (!(await this.askConsent("Check your watched records again?", lines))) return;
+    const hosts = [...new Set(desks.map((d) => d.feedHost))].join(" and ");
+    if (!(await this.askConsent("Check your watched records again?", lines, `Each desk looks these ids up at ${hosts}, from your browser. Nothing else leaves this page.`))) return;
     const now = new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
     for (const w of this.state.watch) {
       try {

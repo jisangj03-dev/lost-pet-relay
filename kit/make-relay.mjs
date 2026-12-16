@@ -27,7 +27,7 @@ for (const [id, d] of Object.entries(JSON.parse(await readFile(desksPath, "utf8"
   const c = JSON.parse(await readFile(path.join(KIT, d.config), "utf8"));
   const origin = new URL(d.origin).origin;
   // The runtime names a partner tool after the URL path: safeName(agentName).
-  desks[id] = { name: c.name, page: `${origin}/`, url: `${origin}/${c.network}`, tool: c.network, covers: c.covers, origin, kinds: c.kinds, cityOnly: Boolean(c.cityOnly) };
+  desks[id] = { name: c.name, page: `${origin}/`, url: `${origin}/${c.network}`, tool: c.network, covers: c.covers, origin, kinds: c.kinds, cityOnly: Boolean(c.cityOnly), feedHost: new URL(c.feed).host };
 }
 
 const template = (await readFile(path.join(KIT, "templates/network.hocon"), "utf8")).replace(/\r\n/g, "\n");
@@ -41,6 +41,8 @@ const grounding = block("grounding_rules")
   .replace("website_<read_action>", "website_get_report (its desks_for_region and all_desks pages)")
   .replace("Never invent prices, availability, times, IDs, order numbers or statuses.", "Never invent dates, IDs, outcomes or statuses.")
   .replace(/^Offer only what your tools can do\..*$/m, "Offer only what your tools can do: keep the report and watch list, and ask the desks.");
+// Copied unchanged, as build_network.mjs requires. Its generic lines on bookings and orders never apply here;
+// its "first 140 characters" is the whole request, because the relay refuses longer ones in code (relay.js guard).
 const partnerRules = block("partner_rules").replace("website_<read_action>", "website_get_report");
 
 await rm(out, { recursive: true, force: true });
@@ -48,7 +50,7 @@ await mkdir(out, { recursive: true });
 await cp(SRC, out, { recursive: true });
 await cp(path.join(KIT, "runtime"), path.join(out, "runtime"), { recursive: true });
 
-const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers, origin: d.origin, url: d.url, bridge: `${d.origin}/bridge/action-bridge.html`, custody: !d.kinds.some((k) => k.startsWith("loose")), cityOnly: d.cityOnly }]));
+const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers, origin: d.origin, url: d.url, bridge: `${d.origin}/bridge/action-bridge.html`, custody: !d.kinds.some((k) => k.startsWith("loose")), cityOnly: d.cityOnly, feedHost: d.feedHost }]));
 await writeFile(path.join(out, "js/desks.js"), `// Written by kit/make-relay.mjs from ${path.basename(desksPath)}.\nexport const DESKS = ${JSON.stringify(pub, null, 2)};\n`);
 
 const deskLines = Object.values(desks).map((d) => `- ${d.tool} is the ${d.name}: ${d.covers} (${d.kinds.join(", ")}).`).join("\n");

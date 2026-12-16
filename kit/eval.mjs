@@ -1,16 +1,25 @@
 // Retrieval check on real outcomes. node kit/eval.mjs [days]
 // Austin publishes which animals were "Reclaimed" (went home to their owner). For each reclaimed
-// stray or officer-picked-up dog or cat taken in during the window, we search the Austin desk the way an owner would:
-// species, the ZIP where it was found, a date two days before intake, and a description.
+// stray or officer-picked-up dog or cat taken in during the window, we search the Austin desk with
+// species, an area, a date two days before intake, and a description.
 // The record that went home is the right answer; we report where it ranks.
-// Three runs per animal: no words (newest first, the baseline), the agency's own words (best case), and an owner's paraphrase
-// built by fixed rules below (nicknames, colors in another order). The rules are ours, written
-// before the run; they are not real owner reports, which Austin does not publish.
+// Runs per animal:
+//   zip   none:    the ZIP where it was found, no words (newest first, the baseline)
+//   zip   agency:  the ZIP, the agency's own breed and colors (best case)
+//   zip   rules:   the ZIP, a paraphrase by the fixed rules below (nicknames, colors in another order)
+//   city  rules:   the same paraphrase, but only "Austin" as the area: an owner does not know where it was found
+//   city  colors:  only "Austin" and the colors in plain words, no breed (the hardest)
+// The rules are ours. Their nicknames are also in the desk's synonym table (desk.js), so the "rules" runs test
+// that table, not real owner language; Austin publishes no owners' lost reports to test against.
 import { Desk } from "../sites/austin-shelter/js/desk.js";
 
 const days = Number(process.argv[2]) || 30;
 const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
 const get = async (u) => (await fetch(u)).json();
+// One read of the feed per since date, shared by all runs (the desk itself reads it on every search).
+const cache = new Map();
+const fetchSince = Desk.fetchSince.bind(Desk);
+Desk.fetchSince = (since) => { if (!cache.has(since)) cache.set(since, fetchSince(since)); return cache.get(since).then((rows) => rows.map((r) => ({ ...r }))); };
 
 const outs = await get(`https://datahub.austintexas.gov/resource/gsvs-ypi7.json?$where=${encodeURIComponent(`outcome_status='Reclaimed' and intake_date >= '${from}T00:00:00' and type in('Dog','Cat')`)}&$limit=500`);
 const ids = [...new Set(outs.map((o) => o.animal_id))];
@@ -32,23 +41,24 @@ const ownerWords = (r) => {
 };
 const agencyWords = (r) => `${r.primary_breed || ""} ${r.primary_color || ""} ${r.secondary_color || ""}`;
 
-const runs = { none: [], agency: [], owner: [] };
+const plainColors = (r) => [...new Set([r.primary_color, r.secondary_color].filter(Boolean))].map((c) => c.toLowerCase()).join(" and ");
+const runs = { "zip none": [], "zip agency": [], "zip rules": [], "city rules": [], "city colors": [] };
 let skipped = 0;
 for (const id of ids) {
   const r = latest[id];
   const zip = r && (r.found_address || "").match(/\b(\d{5})\b(?!.*\b\d{5}\b)/)?.[1];
   if (!r || !zip || !["Stray", "ACO - Impound"].includes(r.source_name)) { skipped++; continue; }
   const since = new Date(Date.parse(r.source_date) - 2 * 86400000).toISOString().slice(0, 10);
-  for (const [run, words] of [["none", ""], ["agency", agencyWords(r)], ["owner", ownerWords(r)]]) {
-    const res = await Desk.search({ since, species: r.type, area: zip, words, limit: 50 });
+  for (const [run, area, words] of [["zip none", zip, ""], ["zip agency", zip, agencyWords(r)], ["zip rules", zip, ownerWords(r)], ["city rules", "Austin", ownerWords(r)], ["city colors", "Austin", plainColors(r)]]) {
+    const res = await Desk.search({ since, species: r.type, area, words, limit: 50 });
     const rank = res.ok ? res.records.findIndex((x) => x.id === id) + 1 : 0;
     runs[run].push({ id, rank, of: res.pass_filters, words });
   }
 }
 const pct = (a, n) => (a.length ? `${Math.round((100 * a.filter((x) => x.rank && x.rank <= n).length) / a.length)}%` : "-");
-console.log(`Austin, reclaimed strays and officer pickups taken in since ${from}: ${runs.owner.length} animals (${skipped} skipped: no ZIP, or not a stray or officer pickup).`);
+console.log(`Austin, reclaimed strays and officer pickups taken in since ${from}: ${runs["zip none"].length} animals (${skipped} skipped: no ZIP, or not a stray or officer pickup).`);
 for (const [run, a] of Object.entries(runs)) {
   const ranks = a.filter((x) => x.rank).map((x) => x.rank).sort((p, q) => p - q);
-  console.log(`${run.padEnd(6)} words: top 1 ${pct(a, 1)}, top 5 ${pct(a, 5)}, not in first 50 ${a.filter((x) => !x.rank).length}; median rank ${ranks[Math.floor(ranks.length / 2)] || "-"}; median candidates ${a.map((x) => x.of).sort((p, q) => p - q)[Math.floor(a.length / 2)] || "-"}`);
+  console.log(`${run.padEnd(11)}: top 1 ${pct(a, 1)}, top 5 ${pct(a, 5)}, not in first 50 ${a.filter((x) => !x.rank).length}; median rank ${ranks[Math.floor(ranks.length / 2)] || "-"}; median candidates ${a.map((x) => x.of).sort((p, q) => p - q)[Math.floor(a.length / 2)] || "-"}`);
 }
-console.log("Examples of owner words:", runs.owner.slice(0, 3).map((x) => `${x.id}: "${x.words}" -> rank ${x.rank || ">50"}`).join("; "));
+console.log("Examples of rule paraphrases:", runs["zip rules"].slice(0, 3).map((x) => `${x.id}: "${x.words}" -> rank ${x.rank || ">50"}`).join("; "));

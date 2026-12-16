@@ -9,7 +9,8 @@ export const DESKS = {
     "url": "http://localhost:8081/king_county_pet_desk",
     "bridge": "http://localhost:8081/bridge/action-bridge.html",
     "custody": true,
-    "cityOnly": false
+    "cityOnly": false,
+    "feedHost": "data.kingcounty.gov"
   },
   "austin_shelter": {
     "name": "Austin Shelter Intake Desk",
@@ -20,7 +21,8 @@ export const DESKS = {
     "url": "http://localhost:8082/austin_shelter_desk",
     "bridge": "http://localhost:8082/bridge/action-bridge.html",
     "custody": true,
-    "cityOnly": false
+    "cityOnly": false,
+    "feedHost": "datahub.austintexas.gov"
   },
   "austin_311": {
     "name": "Austin 311 Loose Animal Desk",
@@ -31,7 +33,8 @@ export const DESKS = {
     "url": "http://[::1]:8083/austin_311_sightings_desk",
     "bridge": "http://[::1]:8083/bridge/action-bridge.html",
     "custody": false,
-    "cityOnly": false
+    "cityOnly": false,
+    "feedHost": "datahub.austintexas.gov"
   },
   "sonoma": {
     "name": "Sonoma County Shelter Desk",
@@ -42,6 +45,7 @@ export const DESKS = {
     "url": "http://localhost:8084/sonoma_shelter_desk",
     "bridge": "http://localhost:8084/bridge/action-bridge.html",
     "custody": true,
-    "cityOnly": true
+    "cityOnly": true,
+    "feedHost": "data.sonomacounty.ca.gov"
   }
 };
