@@ -12,7 +12,8 @@ function clean(text) {
 
 /** "6800 MC NEIL DR, AUSTIN, TX 78729" -> "6800 block of MC NEIL DR, AUSTIN, TX 78729" (hundred block). */
 function block(address) {
-  const a = clean(address);
+  // Unit numbers (Apt 4004, Unit B, #12) point at one home, so they are dropped too.
+  const a = clean(address).replace(/,?\s*(?:\b(?:apt|apartment|unit|ste|suite|bldg)\b\.?\s*#?|#\s*)[\w-]+(?=,|\s|$)/gi, "");
   const m = a.match(/^(\d+)\s+(.*)$/);
   return m ? `${Math.floor(Number(m[1]) / 100) * 100} block of ${m[2]}` : a;
 }
