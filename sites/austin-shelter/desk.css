@@ -22,7 +22,7 @@ a { color: var(--desk); }
 .tag { font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #eef0f2; }
 .kind-lost { border-left-color: #b4232a; }
 .facts { color: var(--muted); font-size: .9rem; margin-top: 4px !important; }
-.desc { margin-top: 6px !important; }
+.desc { font-size: .9rem; margin-top: 4px !important; }
 .rec-foot { font-size: .8rem; color: var(--muted); margin-top: 6px !important; }
 .more { color: var(--muted); font-size: .9rem; padding: 4px 2px; }
 .assistant { margin: 32px 0; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }

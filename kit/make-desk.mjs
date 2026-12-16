@@ -43,7 +43,7 @@ await cp(path.join(KIT, "runtime"), path.join(out, "runtime"), { recursive: true
 const config = {
   name: c.name, adapter: c.adapter, feed: c.feed, sourceName: c.sourceName, sourcePage: c.sourcePage,
   recordPage: c.recordPage || "", maxDays: c.maxDays, covers: c.covers, kinds: c.kinds, kindHelp: c.kindHelp,
-  holdRule: c.holdRule || "", license: c.license || "",
+  holdRule: c.holdRule || "", license: c.license || "", cityOnly: Boolean(c.cityOnly),
 };
 await writeFile(path.join(out, "js/desk-config.js"), `// Written by kit/make-desk.mjs from ${path.basename(configPath)}.\nexport const CONFIG = ${JSON.stringify(config, null, 2)};\n`);
 

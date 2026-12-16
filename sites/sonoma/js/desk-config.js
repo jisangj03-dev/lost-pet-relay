@@ -18,5 +18,6 @@ export const CONFIG = {
   ],
   "kindHelp": "stray = found loose and brought in; confiscate = taken by an officer; quarantine = held in quarantine; owner surrender; adoption return; born here",
   "holdRule": "",
-  "license": "No license named on the dataset; use is under the County of Sonoma SoCo Data terms of use (data as is, no warranty)"
+  "license": "No license named on the dataset; use is under the County of Sonoma SoCo Data terms of use (data as is, no warranty)",
+  "cityOnly": true
 };

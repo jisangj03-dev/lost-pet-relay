@@ -22,6 +22,7 @@ export class DeskPage {
     const since = document.querySelector("#since");
     since.value = new Date(Date.now() - 14 * DAY).toISOString().slice(0, 10);
     since.min = new Date(Date.now() - CONFIG.maxDays * DAY).toISOString().slice(0, 10);
+    if (CONFIG.cityOnly) document.querySelector("#area-label").textContent = "Area (city)";
     if (CONFIG.holdRule) {
       const hold = document.querySelector("#hold-rule");
       hold.textContent = CONFIG.holdRule;

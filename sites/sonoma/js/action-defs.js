@@ -6,7 +6,7 @@ export function deskActions(run) {
   return [
     {
       name: "search_records",
-      description: `Search ${CONFIG.sourceName}, read live, newest first. Covers ${CONFIG.covers}. Record types: ${CONFIG.kindHelp}. Strict filters: species, kind, since (YYYY-MM-DD, at most ${CONFIG.maxDays} days back), area (ZIP, city or street words, comma-separated for several). words (breed, color, markings; common names count, such as pittie for pit bull) only sort: records sharing more come first, none is removed. Returns up to 50 records with an id, facts, where, a labelled link${CONFIG.adapter === "austin_intake" ? ", each animal's latest outcome and stray hold time" : ""}, the source, its license and the time read. Call it before saying anything about records. Changes nothing.`,
+      description: `Search ${CONFIG.sourceName}, read live, newest first. Covers ${CONFIG.covers}. Record types: ${CONFIG.kindHelp}. Strict filters: species, kind, since (YYYY-MM-DD, at most ${CONFIG.maxDays} days back), area (${CONFIG.cityOnly ? "city name; this feed has no ZIP or street" : "ZIP, city or street words"}, comma-separated for several). words (breed, color, markings; common names count, such as pittie for pit bull) only sort: records sharing more come first, none is removed. Returns up to 50 records with an id, facts, where, a labelled link${CONFIG.adapter === "austin_intake" ? ", each animal's latest outcome and stray hold time" : CONFIG.adapter === "sonoma" ? ", each animal's outcome" : ""}, the source, its license and the time read. Call it before saying anything about records. Changes nothing.`,
       effect: "read",
       inputSchema: {
         type: "object",

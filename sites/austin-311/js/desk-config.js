@@ -15,5 +15,6 @@ export const CONFIG = {
   ],
   "kindHelp": "loose dog and loose animal not dog = a resident saw an animal running loose at a place and time; found animal assistance = a resident has found an animal. The reports carry no description of the animal.",
   "holdRule": "",
-  "license": "Public Domain (City of Austin Open Data)"
+  "license": "Public Domain (City of Austin Open Data)",
+  "cityOnly": false
 };

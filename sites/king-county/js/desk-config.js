@@ -15,5 +15,6 @@ export const CONFIG = {
   ],
   "kindHelp": "lost = an owner's report of a missing pet; found = an animal the agency took in or is holding; adoptable = past its holding period and up for adoption",
   "holdRule": "Found animals that cannot be identified are held for three days, pets with a registered microchip for five days, pets with a current King County license for 15 days (kingcounty.gov, read 2026-12-16).",
-  "license": "Public Domain (King County Open Data)"
+  "license": "Public Domain (King County Open Data)",
+  "cityOnly": false
 };
