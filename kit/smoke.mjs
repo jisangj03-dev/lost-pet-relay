@@ -1,5 +1,8 @@
 // Smoke check: each desk's feed answers and the search filters work. node kit/smoke.mjs
 import assert from "node:assert/strict";
+import { personalData } from "../relay/js/guard.js";
+for (const t of ["lost near 1200 E 7th St", "4500 S Congress", "1200 block of E 7th Street", "985 112 003 456 789", "chip 985112003456789", "call 512-555-0100", "me@example.com", "6800 MC NEIL DR"]) assert.ok(personalData(t), `guard refuses: ${t}`);
+for (const t of ["Black and white pittie mix, white chest, about 2 years", "78702, Austin", "husky black tan", "20 lb, 3 legs, blue collar"]) assert.equal(personalData(t), "", `guard passes: ${t}`);
 const sites = { "king-county": { species: "dog", words: "black white chest collar" }, "austin-shelter": { species: "dog", area: "78744", words: "pittie" }, "austin-311": { area: "78744" }, sonoma: { species: "dog", area: "Santa Rosa", words: "husky black tan" } };
 for (const [site, args] of Object.entries(sites)) {
   const { Desk } = await import(new URL(`../sites/${site}/js/desk.js`, import.meta.url));

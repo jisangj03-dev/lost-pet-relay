@@ -1,0 +1,13 @@
+// What the relay refuses to send to a desk, checked in code (relay.js guard; tested in kit/smoke.mjs).
+// It catches common forms, not every possible one: a house number followed by a street type, a compass
+// direction or "block of"; a phone number; an email; a long number such as a microchip, run together or in groups.
+export function personalData(text) {
+  if (text.length > 140) return `the request is ${text.length} characters; keep it to 140 or fewer`;
+  if (/[\w.+-]+@[\w-]+\.[a-z]/i.test(text)) return "it contains an email address";
+  if (/\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/.test(text)) return "it contains what looks like a phone number";
+  if (/\b\d{9,15}\b/.test(text) || /\b\d{3}(?:[\s.-]\d{3}){2,4}\b/.test(text)) return "it contains what looks like a microchip or account number";
+  if (/\b\d{1,6}\s+(?:[a-z0-9]+\.?\s+){0,3}(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|ct|court|way|loop|pl|place|cir|circle|pkwy|parkway|trl|trail|hwy|highway)\b/i.test(text)
+    || /\b\d{2,6}\s+block\s+of\b/i.test(text)
+    || /\b\d{2,6}\s+(?:n|s|e|w|north|south|east|west)\.?\s+[a-z]/i.test(text)) return "it contains a street address; use a ZIP code or city";
+  return "";
+}

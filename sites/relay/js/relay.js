@@ -2,6 +2,7 @@
 // (localStorage). The assistant reads the report with get_report and asks the shelter
 // desks of the report's region, each after the visitor agrees on a consent card.
 import { DESKS } from "./desks.js";
+import { personalData } from "./guard.js";
 
 const KEY = "lost-pet-relay:v1";
 const REGIONS = {
@@ -35,7 +36,9 @@ class RelayPage {
       document.querySelector("#report-status").textContent = result.ok ? "Saved in this browser. Ask the assistant below to check the shelters." : result.reason;
     });
     document.querySelector("#clear").addEventListener("click", () => {
-      if (confirm("Delete your report and watch list from this browser? This cannot be undone.")) this.clearMyData();
+      const r = this.state.report;
+      const what = [r ? `your report (${r.mode} ${r.species}, ${r.area}, ${r.date})` : "", `${this.state.watch.length} record(s) on your watch list`].filter(Boolean).join(" and ");
+      if (confirm(`Delete ${what} from this browser? This cannot be undone.`)) this.clearMyData();
     });
     document.querySelector("#check").addEventListener("click", () => this.checkNow());
     document.querySelector("#recheck").addEventListener("click", () => this.recheckWatch());
@@ -104,7 +107,7 @@ class RelayPage {
     if (this.state.watch.some((w) => w.desk === args.desk && w.id === args.id)) return { ok: false, reason: "Already on the watch list." };
     if (this.state.watch.length >= 20) return { ok: false, reason: "The watch list holds 20 records. Remove one first." };
     if (args.link && !/^https:\/\//.test(args.link)) return { ok: false, reason: "The link must be an https link the desk returned." };
-    this.state.watch.push({ desk: args.desk, id: args.id, summary: String(args.summary || "").slice(0, 200), link: args.link || desk.page, saved: new Date().toISOString().slice(0, 10), last: args.last || "" });
+    this.state.watch.push({ desk: args.desk, id: args.id, summary: String(args.summary || "").slice(0, 200), link: args.link || desk.page, saved: new Date().toISOString().slice(0, 10), last: "last" in args ? args.last : null });
     this.persist();
     return { ok: true, watch_list: this.state.watch };
   }
@@ -139,11 +142,8 @@ class RelayPage {
    * (runtime/runner.js calls globalThis.agenticWebRequestGuard) and Check now. A string is a refusal.
    */
   guard(url, text) {
-    if (text.length > 140) return `the request is ${text.length} characters; keep it to 140 or fewer`;
-    if (/[\w.+-]+@[\w-]+\.[a-z]/i.test(text)) return "it contains an email address";
-    if (/\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/.test(text)) return "it contains what looks like a phone number";
-    if (/\b\d{9,15}\b/.test(text)) return "it contains what looks like a microchip or account number";
-    if (/\b\d{1,6}\s+(?:[a-z]+\s+){0,3}(?:st|street|ave|avenue|rd|road|dr|drive|ln|lane|blvd|boulevard|ct|court|way|loop|pl|place|cir|circle|pkwy|trl)\b/i.test(text)) return "it contains a street address; use a ZIP code or city";
+    const refused = personalData(text);
+    if (refused) return refused;
     const region = REGIONS[this.state.report?.region];
     let origin = "";
     try { origin = new URL(url).origin; } catch { return "the desk address is not valid"; }
@@ -157,14 +157,22 @@ class RelayPage {
     if (!r) return [];
     const since = new Date(Date.parse(r.date) - 2 * 86400000).toISOString().slice(0, 10);
     const parts = r.area.split(",").map((s) => s.trim()).filter(Boolean);
+    const sex = (r.sex.match(/\b(male|female)\b/i) || [])[1];
     return REGIONS[r.region].desks.map((id) => {
       const desk = DESKS[id];
+      // No area filter: the desk's whole coverage, with the report's place only moving records up.
       // A desk whose feed names only the city gets the city, not the ZIP.
-      const area = desk.cityOnly ? parts.find((p) => !/^\d/.test(p)) || parts[0] : parts[0];
-      const args = { since, area, words: r.looks.slice(0, 100) };
+      // The most specific place only: a city would lift every record of a one-city desk.
+      const zip = parts.find((p) => /^\d{5}$/.test(p));
+      const city = parts.find((p) => !/^\d/.test(p));
+      const near = (desk.cityOnly ? city : zip || city) || parts[0];
+      const args = { since, near, words: r.looks.slice(0, 100) };
+      if (sex) args.sex = sex.toLowerCase();
       if (desk.custody || r.species === "dog") args.species = r.species;
       else args.kind = "loose animal not dog";
       if (id === "king_county") args.kind = r.mode === "found" ? "lost" : "found, adoptable";
+      // An owner's search skips animals given up by their owners and returns after adoption.
+      if (id === "austin_shelter" && r.mode === "lost") args.kind = "stray, aco - impound";
       return { id, desk, args };
     });
   }
@@ -212,7 +220,7 @@ class RelayPage {
     }
     const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets only: ${Object.entries(p.args).map(([k, v]) => `${k} "${v}"`).join(", ")}`);
     const hosts = [...new Set(planned.map((p) => p.desk.feedHost))].join(" and ");
-    if (!(await this.askConsent("Ask these desks?", lines, `Nothing else leaves this page. Each desk asks ${hosts} only for records since that date, from your browser, and matches the area and words there. None of these sites has a server that stores your request.`))) return;
+    if (!(await this.askConsent("Ask these desks?", lines, `Nothing else leaves this page. Each desk runs in your browser: it asks ${hosts} only for records since that date, then filters and sorts them by your report inside this browser, without sending the report on. None of these sites has a server that stores your request.`))) return;
     out.replaceChildren(el("p", { class: "muted" }, "Asking the desks…"));
     const blocks = await Promise.all(planned.map(async (p) => {
       try { return this.renderDeskResult(p, await this.callDesk(p.desk, "search_records", p.args)); }
@@ -233,7 +241,8 @@ class RelayPage {
       const outcome = r.status?.outcome_date ? `Outcome: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
       const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
       li.append(el("p", {}, summary));
-      if (r.matched_words?.length) li.append(el("p", { class: "muted" }, `Shares: ${r.matched_words.join(", ")}`));
+      const why = [r.matched_words?.length ? `shares: ${r.matched_words.join(", ")}` : "", r.near ? "in or near your area" : "", r.sex_differs ? "listed as the other sex" : ""].filter(Boolean).join(" · ");
+      if (why) li.append(el("p", { class: "muted" }, why[0].toUpperCase() + why.slice(1)));
       if (outcome || r.hold_note) li.append(el("p", { class: "hold" }, [outcome, r.status?.outcome_date ? "" : r.hold_note].filter(Boolean).join(" ")));
       const foot = el("p", {}, `ID ${r.id} · `);
       foot.append(el("a", { href: r.link, rel: "noopener" }, r.link_label || "Agency page"));
@@ -266,8 +275,12 @@ class RelayPage {
         if (!res?.ok) { w.note = `The desk said: ${res?.reason || "no answer"}. Checked ${now}.`; continue; }
         const st = res.record.status;
         const key = st?.outcome_date ? st.outcome : "";
-        const shown = st ? (st.outcome_date ? `${st.outcome}, ${st.outcome_date}` : st.outcome) : "the desk has no outcome feed";
-        w.note = key !== (w.last || "") ? `Changed since you last looked: ${shown} (was ${w.last || "nothing recorded"}). Checked ${now}.` : `Outcome: ${shown}. No change. Checked ${now}.`;
+        const shown = st?.outcome_date ? `${st.outcome}, ${st.outcome_date}` : "none recorded";
+        // A desk with no outcome feed can only say the record is still listed; null means never checked yet.
+        w.note = !st ? `Still listed as of ${now}. This desk's feed records no outcomes; call the agency to confirm.`
+          : w.last === null || w.last === undefined ? `Outcome: ${shown}. First check, ${now}.`
+          : key !== w.last ? `Changed since you last looked: ${shown} (was ${w.last || "none recorded"}). Checked ${now}.`
+          : `Outcome: ${shown}. No change. Checked ${now}.`;
         w.last = key;
         w.checked = now;
       } catch (error) {

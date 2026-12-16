@@ -120,18 +120,18 @@ export const ADAPTERS = {
         area: block(r.found_address).replace(/,\s*(United States|Un(known)?)$/i, ""),
         description: "",
         center: "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702",
-        hold_note: r.source_name === "Stray" ? strayHold(r.source_date) : "",
+        hold_note: r.source_name === "Stray" ? strayHold(r.source_date) : r.source_name === "ACO - Impound" ? `If this was a loose pet: ${strayHold(r.source_date)}` : "",
         link: CONFIG.recordPage || "",
         link_label: `Austin Animal Services lost-and-found page (the open feed has no link per animal; give the center ID ${r.animal_id})`,
       };
     },
     // The center's outcomes feed says whether an animal has already left, and how.
-    // One query for a page of records; each record gets the latest outcome dated on or after its own intake,
-    // so an earlier stay's outcome is never shown for a later intake.
+    // One query for a page of records; each record gets the first outcome dated on or after its own intake:
+    // the one that ended this stay, never an earlier stay's or a later one's.
     async statusMany(records) {
       if (!records.length) return [];
       const list = [...new Set(records.map((r) => `'${r.id}'`))].join(",");
-      const url = `https://datahub.austintexas.gov/resource/gsvs-ypi7.json?$where=${encodeURIComponent(`animal_id in(${list})`)}&$order=outcome_date%20DESC&$limit=500`;
+      const url = `https://datahub.austintexas.gov/resource/gsvs-ypi7.json?$where=${encodeURIComponent(`animal_id in(${list})`)}&$order=outcome_date%20ASC&$limit=500`;
       const outcomes = await getJson(url);
       return records.map((r) => {
         const o = outcomes.find((x) => x.animal_id === r.id && day(x.outcome_date) >= r.date);
@@ -225,7 +225,7 @@ export class Desk {
 
   /**
    * Search the agency's records. Filters are strict for species, kind, dates and area,
-   * and soft for words: records that share more of the words come first.
+   * and soft for words, near and sex: they only change the order.
    */
   static async search(args = {}) {
     const today = new Date();
@@ -250,15 +250,20 @@ export class Desk {
       rows = rows.filter((r) => parts.some((p) => r.area.toLowerCase().includes(p)));
     }
     const words = [...new Set(String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)))];
+    // near and sex only sort, like words: a record in a near place gains one, a record of the other sex loses one.
+    const near = String(args.near || "").toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+    const sex = /^(male|female)$/i.test(args.sex || "") ? args.sex.toLowerCase() : "";
     const scored = rows.map((r) => {
       const hay = `${r.breed} ${r.color} ${r.sex} ${r.description} ${r.name}`.toLowerCase();
       const hits = words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(hay)));
+      const isNear = near.some((p) => r.area.toLowerCase().includes(p));
+      const otherSex = Boolean(sex) && /\b(male|female)\b/i.test(r.sex) && !new RegExp(`\\b${sex}\\b`, "i").test(r.sex);
       // A word found in the breed counts twice, so a breed match outranks two colors.
-      const score = hits.length + hits.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(r.breed.toLowerCase()))).length;
-      return { r, hits, score };
+      const score = hits.length + hits.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(r.breed.toLowerCase()))).length + (isNear ? 1 : 0) - (otherSex ? 1 : 0);
+      return { r, hits, score, isNear, otherSex };
     });
     scored.sort((x, y) => y.score - x.score || (y.r.date > x.r.date ? 1 : -1));
-    const page = scored.slice(0, limit).map(({ r, hits }) => ({ ...r, matched_words: hits }));
+    const page = scored.slice(0, limit).map(({ r, hits, isNear, otherSex }) => ({ ...r, matched_words: hits, ...(near.length ? { near: isNear } : {}), ...(otherSex ? { sex_differs: true } : {}) }));
     if (Desk.adapter.statusMany) {
       const st = await Desk.adapter.statusMany(page);
       page.forEach((r, i) => { r.status = st[i]; });
@@ -270,11 +275,11 @@ export class Desk {
       source_url: CONFIG.sourcePage,
       license: CONFIG.license || "",
       read_at: new Date().toISOString(),
-      searched: { since, species: args.species || "any", kind: args.kind || "any", area: args.area || "any", words: words.join(" ") },
+      searched: { since, species: args.species || "any", kind: args.kind || "any", area: args.area || "any", near: near.join(", "), sex: sex || "any", words: words.join(" ") },
       records_in_window: total,
       pass_filters: scored.length,
       share_a_word: scored.filter((x) => x.hits.length).length,
-      order: "Records that share more of the words (or a common name for them, like pittie for pit bull) come first, then the newest. Words only sort; they never remove a record.",
+      order: "Records that share more of the words (or a common name for them, like pittie for pit bull; a breed word counts twice) come first, one place higher if in a near place, one lower if of the other sex, then the newest. Words, near and sex only sort; they never remove a record.",
       records: page,
       note: scored.length > limit ? `Showing the first ${limit} of ${scored.length}. Narrow the area or dates, or add words, to see others.` : "",
     };

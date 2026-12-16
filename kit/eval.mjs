@@ -9,6 +9,10 @@
 //   zip   rules:   the ZIP, a paraphrase by the fixed rules below (nicknames, colors in another order)
 //   city  rules:   the same paraphrase, but only "Austin" as the area: an owner does not know where it was found
 //   city  colors:  only "Austin" and the colors in plain words, no breed (the hardest)
+//   check rules:   what Check now sends: no area (all of the desk's records), strays and officer pickups,
+//                  near = the ZIP (standing in for the owner's home ZIP: it only sorts), sex, the paraphrase
+//   check colors:  the same, with only the colors in plain words
+//   check no ZIP:  check rules without near, for an owner whose ZIP is not where the animal was found
 // The rules are ours. Their nicknames are also in the desk's synonym table (desk.js), so the "rules" runs test
 // that table, not real owner language; Austin publishes no owners' lost reports to test against.
 import { Desk } from "../sites/austin-shelter/js/desk.js";
@@ -42,15 +46,16 @@ const ownerWords = (r) => {
 const agencyWords = (r) => `${r.primary_breed || ""} ${r.primary_color || ""} ${r.secondary_color || ""}`;
 
 const plainColors = (r) => [...new Set([r.primary_color, r.secondary_color].filter(Boolean))].map((c) => c.toLowerCase()).join(" and ");
-const runs = { "zip none": [], "zip agency": [], "zip rules": [], "city rules": [], "city colors": [] };
+const runs = { "zip none": [], "zip agency": [], "zip rules": [], "city rules": [], "city colors": [], "check rules": [], "check colors": [], "check no ZIP": [] };
 let skipped = 0;
 for (const id of ids) {
   const r = latest[id];
   const zip = r && (r.found_address || "").match(/\b(\d{5})\b(?!.*\b\d{5}\b)/)?.[1];
   if (!r || !zip || !["Stray", "ACO - Impound"].includes(r.source_name)) { skipped++; continue; }
   const since = new Date(Date.parse(r.source_date) - 2 * 86400000).toISOString().slice(0, 10);
-  for (const [run, area, words] of [["zip none", zip, ""], ["zip agency", zip, agencyWords(r)], ["zip rules", zip, ownerWords(r)], ["city rules", "Austin", ownerWords(r)], ["city colors", "Austin", plainColors(r)]]) {
-    const res = await Desk.search({ since, species: r.type, area, words, limit: 50 });
+  const check = { kind: "stray, aco - impound", near: zip, sex: (r.sex || "").match(/\b(male|female)\b/i)?.[1]?.toLowerCase() };
+  for (const [run, area, words, extra] of [["zip none", zip, ""], ["zip agency", zip, agencyWords(r)], ["zip rules", zip, ownerWords(r)], ["city rules", "Austin", ownerWords(r)], ["city colors", "Austin", plainColors(r)], ["check rules", "", ownerWords(r), check], ["check colors", "", plainColors(r), check], ["check no ZIP", "", ownerWords(r), { ...check, near: "" }]]) {
+    const res = await Desk.search({ since, species: r.type, area, words, limit: 50, ...extra });
     const rank = res.ok ? res.records.findIndex((x) => x.id === id) + 1 : 0;
     runs[run].push({ id, rank, of: res.pass_filters, words });
   }
@@ -59,6 +64,6 @@ const pct = (a, n) => (a.length ? `${Math.round((100 * a.filter((x) => x.rank &&
 console.log(`Austin, reclaimed strays and officer pickups taken in since ${from}: ${runs["zip none"].length} animals (${skipped} skipped: no ZIP, or not a stray or officer pickup).`);
 for (const [run, a] of Object.entries(runs)) {
   const ranks = a.filter((x) => x.rank).map((x) => x.rank).sort((p, q) => p - q);
-  console.log(`${run.padEnd(11)}: top 1 ${pct(a, 1)}, top 5 ${pct(a, 5)}, not in first 50 ${a.filter((x) => !x.rank).length}; median rank ${ranks[Math.floor(ranks.length / 2)] || "-"}; median candidates ${a.map((x) => x.of).sort((p, q) => p - q)[Math.floor(a.length / 2)] || "-"}`);
+  console.log(`${run.padEnd(12)}: top 1 ${pct(a, 1)}, top 5 ${pct(a, 5)}, not in first 50 ${a.filter((x) => !x.rank).length}; median rank ${ranks[Math.floor(ranks.length / 2)] || "-"}; median candidates ${a.map((x) => x.of).sort((p, q) => p - q)[Math.floor(a.length / 2)] || "-"}`);
 }
 console.log("Examples of rule paraphrases:", runs["zip rules"].slice(0, 3).map((x) => `${x.id}: "${x.words}" -> rank ${x.rank || ">50"}`).join("; "));
