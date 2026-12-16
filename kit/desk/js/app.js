@@ -59,7 +59,7 @@ class DeskPage {
 
   render(result) {
     const s = result.searched;
-    this.summary.textContent = `${result.matching} of ${result.records_in_window} records since ${s.since} match (animal: ${s.species}, type: ${s.kind}, area: ${s.area}${s.words ? `, words: ${s.words}` : ""}). Read ${new Date(result.read_at).toLocaleString()}.`;
+    this.summary.textContent = `${result.matching} of ${result.records_in_window} records since ${s.since} match (animal: ${s.species}, type: ${s.kind}, area: ${s.area}${s.words ? `, words: ${s.words}` : ""}). Read ${new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.`;
     this.list.replaceChildren(...result.records.map((r) => {
       const item = el("li", { class: `rec kind-${r.kind.replace(/[^a-z]+/g, "-")}` });
       const head = el("p", { class: "rec-head" });

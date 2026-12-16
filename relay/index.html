@@ -21,6 +21,7 @@
   </header>
 
   <main class="wrap grid">
+    <div class="side">
     <section class="card" aria-labelledby="report-heading">
       <h2 id="report-heading">1 · Your report</h2>
       <form id="report">
@@ -61,6 +62,19 @@
       </form>
     </section>
 
+    <section class="card" aria-labelledby="watch-heading">
+      <h2 id="watch-heading">3 · Watch list</h2>
+      <p id="watch-empty" class="muted">Records you or the assistant save show up here. Visit or call the shelter to confirm a match.</p>
+      <ol id="watch" class="watch"></ol>
+      <button type="button" id="clear" class="link danger">Delete my report and watch list</button>
+    </section>
+
+    <section class="card" aria-labelledby="desks-heading">
+      <h2 id="desks-heading">The shelter desks</h2>
+      <p class="muted">Each desk is its own open agentic website over one agency's public records. Anyone, and any agent site, can ask them. They are unofficial and not run by the agencies.</p>
+      <ul id="desks" class="desks"></ul>
+    </section>
+    </div>
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">2 · Ask the shelter desks</h2>
       <p>Say "check the shelters". The assistant asks each desk for your region, after you allow it on a card, then compares every record with your description and explains what fits.</p>
@@ -76,18 +90,6 @@
       </div>
     </section>
 
-    <section class="card" aria-labelledby="watch-heading">
-      <h2 id="watch-heading">3 · Watch list</h2>
-      <p id="watch-empty" class="muted">Records you or the assistant save show up here. Visit or call the shelter to confirm a match.</p>
-      <ol id="watch" class="watch"></ol>
-      <button type="button" id="clear" class="link danger">Delete my report and watch list</button>
-    </section>
-
-    <section class="card" aria-labelledby="desks-heading">
-      <h2 id="desks-heading">The shelter desks</h2>
-      <p class="muted">Each desk is its own open agentic website over one agency's public records. Anyone, and any agent site, can ask them. They are unofficial and not run by the agencies.</p>
-      <ul id="desks" class="desks"></ul>
-    </section>
   </main>
 
   <footer class="wrap foot">
