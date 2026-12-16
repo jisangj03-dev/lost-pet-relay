@@ -1,0 +1,28 @@
+{
+  "network": "austin_shelter_desk",
+  "name": "Austin Shelter Intake Desk",
+  "adapter": "austin_intake",
+  "feed": "https://datahub.austintexas.gov/resource/pyqf-r2dc.json",
+  "sourceName": "Austin Animal Center Intakes and Outcomes (City of Austin Open Data)",
+  "sourcePage": "https://datahub.austintexas.gov/Health-and-Community-Services/Austin-Animal-Center-Intakes/pyqf-r2dc",
+  "recordPage": "https://www.austintexas.gov/animal-services/lost-and-found-pets",
+  "maxDays": 60,
+  "covers": "animals taken in by Austin Animal Center (Austin and Travis County, Texas)",
+  "kinds": [
+    "stray",
+    "aco - impound",
+    "owner surrender",
+    "returns"
+  ],
+  "kindHelp": "stray = brought in by a finder; aco - impound = picked up by an animal protection officer; owner surrender; returns = returned after adoption",
+  "holdRule": "Stray pets are held for 72 hours and then are released for adoption or transfer (austintexas.gov, read 2026-12-16).",
+  "office": "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702, open every day 11 a.m. to 7 p.m. (austintexas.gov, read 2026-12-16)",
+  "color": "#7a3b12",
+  "samples": [
+    "Any black and white male dogs taken in near 78744 this week?",
+    "Was animal 39234 adopted or returned yet?",
+    "Show stray cats taken in since December 10.",
+    "Can you reserve a dog for me?"
+  ],
+  "areaExample": "78745, Austin"
+}

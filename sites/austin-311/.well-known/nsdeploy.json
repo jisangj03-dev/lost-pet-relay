@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "austin_311_sightings_desk",
+      "front_man": "austin_311_sightings_desk_assistant",
+      "aliases": [
+        "austin_311_sightings_desk",
+        "austin_311_sightings_desk_assistant"
+      ],
+      "url": "austin_311_sightings_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

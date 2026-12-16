@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "austin_311_sightings_desk"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "network": "austin_311_sightings_desk",
+  "name": "Austin 311 Loose Animal Desk",
+  "adapter": "austin_311",
+  "feed": "https://datahub.austintexas.gov/resource/xwdj-i9he.json",
+  "sourceName": "Austin 311 Public Data, loose and found animal requests (City of Austin Open Data)",
+  "sourcePage": "https://datahub.austintexas.gov/Utilities-and-City-Services/Austin-311-Public-Data/xwdj-i9he",
+  "recordPage": "https://311.austintexas.gov/",
+  "maxDays": 30,
+  "covers": "loose and found animal reports that Austin residents filed with 311",
+  "kinds": [
+    "loose dog",
+    "loose animal not dog",
+    "found animal assistance"
+  ],
+  "kindHelp": "loose dog and loose animal not dog = a resident saw an animal running loose at a place and time; found animal assistance = a resident has found an animal. The reports carry no description of the animal.",
+  "holdRule": "",
+  "office": "Austin 311 (311.austintexas.gov). Reports show a hundred block, not an exact address.",
+  "color": "#23466e",
+  "samples": [
+    "Were loose dogs reported in 78744 since December 10?",
+    "Where were loose dogs reported along Silk Oak Dr this month?",
+    "How many loose dog reports came in yesterday?",
+    "Can you file a 311 report for me?"
+  ],
+  "areaExample": "78745"
+}

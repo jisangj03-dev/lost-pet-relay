@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "austin_shelter_desk",
+      "front_man": "austin_shelter_desk_assistant",
+      "aliases": [
+        "austin_shelter_desk",
+        "austin_shelter_desk_assistant"
+      ],
+      "url": "austin_shelter_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

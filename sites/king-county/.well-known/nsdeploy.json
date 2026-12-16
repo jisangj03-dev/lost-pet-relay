@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "king_county_pet_desk",
+      "front_man": "king_county_pet_desk_assistant",
+      "aliases": [
+        "king_county_pet_desk",
+        "king_county_pet_desk_assistant"
+      ],
+      "url": "king_county_pet_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "brand": "Austin 311 Loose Animal Desk",
+  "networks": [
+    {
+      "name": "austin_311_sightings_desk",
+      "front_man": "austin_311_sightings_desk_assistant",
+      "hocon": "./austin_311_sightings_desk.network.json",
+      "description": "Searches Austin 311 Public Data, loose and found animal requests (City of Austin Open Data), read live, for loose and found animal reports that Austin residents filed with 311: loose dog, loose animal not dog, found animal assistance records by species, date, area and description, with official links. Unofficial.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found-pets",
+        "open-data"
+      ],
+      "sample_queries": [
+        "Were loose dogs reported in 78744 since December 10?",
+        "Where were loose dogs reported along Silk Oak Dr this month?",
+        "How many loose dog reports came in yesterday?",
+        "Can you file a 311 report for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no other sites. Other agent sites may run this network and use its two public reads."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "austin_311_sightings_desk",
+    "front_man": "austin_311_sightings_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#23466e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "austin_311_sightings_desk",
+        "front_man": "austin_311_sightings_desk_assistant",
+        "aliases": [
+          "austin_311_sightings_desk",
+          "austin_311_sightings_desk_assistant"
+        ],
+        "url": "austin_311_sightings_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_records",
+      "get_record"
+    ]
+  }
+}

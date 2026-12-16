@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "lost_pet_relay",
+      "front_man": "lost_pet_relay_assistant",
+      "aliases": [
+        "lost_pet_relay",
+        "lost_pet_relay_assistant"
+      ],
+      "url": "lost_pet_relay"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

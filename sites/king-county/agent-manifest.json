@@ -1,0 +1,78 @@
+{
+  "brand": "King County Pet Desk",
+  "networks": [
+    {
+      "name": "king_county_pet_desk",
+      "front_man": "king_county_pet_desk_assistant",
+      "hocon": "./king_county_pet_desk.network.json",
+      "description": "Searches Regional Animal Services of King County, \"Lost, found, adoptable pets\" (King County Open Data), read live, for the cities and areas of King County, Washington served by Regional Animal Services of King County: lost, found, adoptable records by species, date, area and description, with official links. Unofficial.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found-pets",
+        "open-data"
+      ],
+      "sample_queries": [
+        "Any black dogs found in Covington or Kent this month?",
+        "Show lost cat reports from Issaquah since December 1.",
+        "Which found dogs look like a pit bull and lab mix with a white chest?",
+        "Can you put a hold on an animal for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no other sites. Other agent sites may run this network and use its two public reads."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "king_county_pet_desk",
+    "front_man": "king_county_pet_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1f5e4a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "king_county_pet_desk",
+        "front_man": "king_county_pet_desk_assistant",
+        "aliases": [
+          "king_county_pet_desk",
+          "king_county_pet_desk_assistant"
+        ],
+        "url": "king_county_pet_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_records",
+      "get_record"
+    ]
+  }
+}

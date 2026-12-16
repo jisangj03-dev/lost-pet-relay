@@ -1,0 +1,31 @@
+:root { --ink: #1d2125; --muted: #5b6168; --line: #d9dde1; --bg: #f7f6f2; --card: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+a { color: var(--desk); }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+.top { background: var(--desk); color: #fff; padding: 28px 0 24px; }
+.top a { color: #fff; }
+.top h1 { margin: 4px 0 6px; font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.15; }
+.unofficial { margin: 0; font-size: .85rem; opacity: .85; }
+.lede { margin: 0; max-width: 60ch; }
+.hold { margin: 14px 0 0; padding: 10px 12px; background: rgba(255,255,255,.14); border-radius: 6px; max-width: 70ch; }
+.search { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 22px 0 10px; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.search label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.search .wide { grid-column: span 3; }
+.search input, .search select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.search button { align-self: end; font: inherit; font-weight: 600; padding: 9px 14px; border: 0; border-radius: 6px; background: var(--desk); color: #fff; cursor: pointer; }
+.summary { color: var(--muted); font-size: .9rem; }
+.results { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 10px; }
+.rec { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--desk); border-radius: 6px; padding: 12px 14px; }
+.rec p { margin: 0; }
+.rec-head { display: flex; gap: 10px; align-items: baseline; }
+.tag { font-size: .75rem; font-weight: 600; text-transform: capitalize; padding: 1px 8px; border-radius: 99px; background: #eef0f2; }
+.kind-lost { border-left-color: #b4232a; }
+.facts { color: var(--muted); font-size: .9rem; margin-top: 4px !important; }
+.desc { margin-top: 6px !important; }
+.rec-foot { font-size: .8rem; color: var(--muted); margin-top: 6px !important; }
+.more { color: var(--muted); font-size: .9rem; padding: 4px 2px; }
+.assistant { margin: 32px 0; padding: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.assistant h2 { margin-top: 0; }
+.foot { color: var(--muted); font-size: .85rem; padding-bottom: 40px; }
+@media (max-width: 720px) { .search { grid-template-columns: 1fr 1fr; } .search .wide { grid-column: span 2; } }

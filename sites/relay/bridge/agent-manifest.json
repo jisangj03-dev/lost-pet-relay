@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "lost_pet_relay"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

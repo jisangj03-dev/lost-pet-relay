@@ -1,0 +1,84 @@
+{
+  "brand": "Lost Pet Relay",
+  "networks": [
+    {
+      "name": "lost_pet_relay",
+      "front_man": "lost_pet_relay_assistant",
+      "hocon": "./lost_pet_relay.network.json",
+      "description": "Keeps one lost or found pet report in your browser and asks the public shelter desks for your area, each after you agree, which records fit it and why. Austin and King County. Unofficial.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found-pets",
+        "open-data"
+      ],
+      "sample_queries": [
+        "I lost my dog in Austin 78745 on December 12. She is a black and white pit bull mix, female. Check the shelters.",
+        "I found a gray tabby cat in Kent, King County, yesterday. Has anyone reported it lost?",
+        "Check again for my saved report."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081",
+    "http://localhost:8082",
+    "http://[::1]:8083"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the shelter desks listed in allowed_peers, each after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "lost_pet_relay",
+    "front_man": "lost_pet_relay_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#b4472b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "lost_pet_relay",
+        "front_man": "lost_pet_relay_assistant",
+        "aliases": [
+          "lost_pet_relay",
+          "lost_pet_relay_assistant"
+        ],
+        "url": "lost_pet_relay"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_report",
+      "save_report",
+      "save_candidate",
+      "remove_candidate",
+      "clear_my_data"
+    ]
+  }
+}

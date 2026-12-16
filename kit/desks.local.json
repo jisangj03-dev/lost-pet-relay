@@ -1,0 +1,5 @@
+{
+  "king_county": { "config": "configs/king_county.json", "origin": "http://localhost:8081" },
+  "austin_shelter": { "config": "configs/austin_shelter.json", "origin": "http://localhost:8082" },
+  "austin_311": { "config": "configs/austin_311.json", "origin": "http://[::1]:8083" }
+}

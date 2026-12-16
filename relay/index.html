@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost Pet Relay · ask every shelter desk at once</title>
+  <meta name="description" content="Describe your lost or found pet once. An assistant on your own AI key asks each shelter's open agentic desk, after you agree, and shows which records fit and why.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="relay.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="js/relay.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Lost Pet Relay</p>
+      <h1>Your dog has 72 hours.</h1>
+      <p class="lede">In Austin, a stray is held for 72 hours, then released for adoption or transfer. In King County, an animal nobody can identify is held for three days. Each shelter publishes its records in its own place, in its own words. Describe your pet once, and the assistant asks every shelter desk in your area for you.</p>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <section class="card" aria-labelledby="report-heading">
+      <h2 id="report-heading">1 · Your report</h2>
+      <form id="report">
+        <fieldset class="mode">
+          <legend>I have</legend>
+          <label><input type="radio" name="mode" value="lost" checked> lost a pet</label>
+          <label><input type="radio" name="mode" value="found"> found an animal</label>
+        </fieldset>
+        <div class="row">
+          <label>Animal
+            <select name="species" required><option value="">Choose</option><option value="dog">Dog</option><option value="cat">Cat</option></select>
+          </label>
+          <label>Sex
+            <select name="sex"><option value="">Not sure</option><option>Male</option><option>Female</option></select>
+          </label>
+          <label>Date
+            <input type="date" name="date" required>
+          </label>
+        </div>
+        <label>What it looks like
+          <textarea name="looks" rows="3" maxlength="300" required placeholder="Black lab mix, white patch on the chest, thin tail, green collar, about 1½ years old"></textarea>
+        </label>
+        <div class="row">
+          <label>Region
+            <select name="region" required>
+              <option value="">Choose</option>
+              <option value="austin">Austin / Travis County, TX</option>
+              <option value="king_county">King County, WA</option>
+            </select>
+          </label>
+          <label class="grow">ZIP code or city
+            <input type="text" name="area" maxlength="80" required placeholder="78744">
+          </label>
+        </div>
+        <p class="privacy">We never ask for your name, phone or address. The report stays in this browser; a shelter desk gets only a short request you see first.</p>
+        <button type="submit">Save report</button>
+        <p id="report-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">2 · Ask the shelter desks</h2>
+      <p>Say "check the shelters". The assistant asks each desk for your region, after you allow it on a card, then compares every record with your description and explains what fits.</p>
+      <p class="assistant-note">Your messages, your report and the desks' answers go to the LLM provider you choose in the settings below, on your own key. You confirm anything that cannot be undone before it happens.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the desks directly (links below).</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="watch-heading">
+      <h2 id="watch-heading">3 · Watch list</h2>
+      <p id="watch-empty" class="muted">Records you or the assistant save show up here. Visit or call the shelter to confirm a match.</p>
+      <ol id="watch" class="watch"></ol>
+      <button type="button" id="clear" class="link danger">Delete my report and watch list</button>
+    </section>
+
+    <section class="card" aria-labelledby="desks-heading">
+      <h2 id="desks-heading">The shelter desks</h2>
+      <p class="muted">Each desk is its own open agentic website over one agency's public records. Anyone, and any agent site, can ask them. They are unofficial and not run by the agencies.</p>
+      <ul id="desks" class="desks"></ul>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Built on the <a href="https://github.com/cognizant-ai-labs/agentic-web" rel="noopener">open agentic web</a> spec. A match from the relay is a lead, not a confirmation: always check with the shelter. Agent network: <a href="agent-manifest.json">agent-manifest.json</a>.</p>
+  </footer>
+</body>
+</html>
