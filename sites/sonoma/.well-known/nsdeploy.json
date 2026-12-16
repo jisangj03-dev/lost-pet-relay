@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sonoma_shelter_desk",
+      "front_man": "sonoma_shelter_desk_assistant",
+      "aliases": [
+        "sonoma_shelter_desk",
+        "sonoma_shelter_desk_assistant"
+      ],
+      "url": "sonoma_shelter_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

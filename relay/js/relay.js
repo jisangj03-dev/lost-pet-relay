@@ -7,6 +7,7 @@ const KEY = "lost-pet-relay:v1";
 const REGIONS = {
   austin: { label: "Austin and Travis County, Texas", desks: ["austin_shelter", "austin_311"] },
   king_county: { label: "King County, Washington (outside the City of Seattle)", desks: ["king_county"] },
+  sonoma: { label: "Sonoma County, California", desks: ["sonoma"] },
 };
 
 function load() {
@@ -91,7 +92,7 @@ class RelayPage {
       all_desks: Object.values(DESKS).map((d) => ({ name: d.name, page: d.page })),
       watch_list: this.state.watch,
       version: this.state.version,
-      note: r ? "" : "No report saved yet. Ask the visitor for: lost or found, dog or cat, what it looks like, the date, the ZIP or city, and the region (Austin or King County).",
+      note: r ? "" : "No report saved yet. Ask the visitor for: lost or found, dog or cat, what it looks like, the date, the ZIP or city, and the region (Austin, King County or Sonoma County).",
     };
   }
 
@@ -155,9 +156,11 @@ class RelayPage {
     const r = this.state.report;
     if (!r) return [];
     const since = new Date(Date.parse(r.date) - 2 * 86400000).toISOString().slice(0, 10);
-    const area = r.area.split(",")[0].trim();
+    const parts = r.area.split(",").map((s) => s.trim()).filter(Boolean);
     return REGIONS[r.region].desks.map((id) => {
       const desk = DESKS[id];
+      // A desk whose feed names only the city gets the city, not the ZIP.
+      const area = desk.cityOnly ? parts.find((p) => !/^\d/.test(p)) || parts[0] : parts[0];
       const args = { since, area, words: r.looks.slice(0, 200) };
       if (desk.custody || r.species === "dog") args.species = r.species;
       else args.kind = "loose animal not dog";

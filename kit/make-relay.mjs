@@ -27,7 +27,7 @@ for (const [id, d] of Object.entries(JSON.parse(await readFile(desksPath, "utf8"
   const c = JSON.parse(await readFile(path.join(KIT, d.config), "utf8"));
   const origin = new URL(d.origin).origin;
   // The runtime names a partner tool after the URL path: safeName(agentName).
-  desks[id] = { name: c.name, page: `${origin}/`, url: `${origin}/${c.network}`, tool: c.network, covers: c.covers, origin, kinds: c.kinds };
+  desks[id] = { name: c.name, page: `${origin}/`, url: `${origin}/${c.network}`, tool: c.network, covers: c.covers, origin, kinds: c.kinds, cityOnly: Boolean(c.cityOnly) };
 }
 
 const template = (await readFile(path.join(KIT, "templates/network.hocon"), "utf8")).replace(/\r\n/g, "\n");
@@ -37,7 +37,7 @@ const block = (name) => {
   return m[1];
 };
 const grounding = block("grounding_rules")
-  .replace(/^TODO: .*$/m, "This site cannot hold, adopt or reclaim animals, file reports, contact anyone, or search outside Austin and King County. No agency runs it.")
+  .replace(/^TODO: .*$/m, "This site cannot hold, adopt or reclaim animals, file reports, contact anyone, or search outside Austin, King County and Sonoma County. No agency runs it.")
   .replace("website_<read_action>", "website_get_report (its desks_for_region and all_desks pages)")
   .replace("Never invent prices, availability, times, IDs, order numbers or statuses.", "Never invent dates, IDs, outcomes or statuses.")
   .replace(/^Offer only what your tools can do\..*$/m, "Offer only what your tools can do: keep the report and watch list, and ask the desks.");
@@ -48,11 +48,11 @@ await mkdir(out, { recursive: true });
 await cp(SRC, out, { recursive: true });
 await cp(path.join(KIT, "runtime"), path.join(out, "runtime"), { recursive: true });
 
-const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers, origin: d.origin, url: d.url, bridge: `${d.origin}/bridge/action-bridge.html`, custody: !d.kinds.some((k) => k.startsWith("loose")) }]));
+const pub = Object.fromEntries(Object.entries(desks).map(([id, d]) => [id, { name: d.name, page: d.page, tool: d.tool, covers: d.covers, origin: d.origin, url: d.url, bridge: `${d.origin}/bridge/action-bridge.html`, custody: !d.kinds.some((k) => k.startsWith("loose")), cityOnly: d.cityOnly }]));
 await writeFile(path.join(out, "js/desks.js"), `// Written by kit/make-relay.mjs from ${path.basename(desksPath)}.\nexport const DESKS = ${JSON.stringify(pub, null, 2)};\n`);
 
 const deskLines = Object.values(desks).map((d) => `- ${d.tool} is the ${d.name}: ${d.covers} (${d.kinds.join(", ")}).`).join("\n");
-const description = "Keeps one lost or found pet report in your browser and asks the public shelter desks for your area, each after you agree, which records fit it and why. Austin and King County. Unofficial.";
+const description = "Keeps one lost or found pet report in your browser and asks the public shelter desks for your area, each after you agree, which records fit it and why. Austin, King County and Sonoma County. Unofficial.";
 const samples = [
   "I lost my dog in Austin 78745 on December 12. She is a black and white pit bull mix, female. Check the shelters.",
   "I found a gray tabby cat in Kent, King County, yesterday. Has anyone reported it lost?",
@@ -106,14 +106,14 @@ ${block("cruse_rules")}
                 }
             },
             "instructions": """
-You are the assistant of {site_name}, an unofficial site for people who lost or found a pet. You keep a report and watch list here and ask its region's desks, separate sites over agencies' public records.
+You are the assistant of {site_name}, an unofficial site for people who lost or found a pet. You keep a report and watch list and ask its region's desks, separate sites over public agency records.
 {grounding_rules}
 How to work:
 - First call website_get_report; if no report is saved, ask what is missing and save it with website_save_report. Never ask for names, contacts, addresses or chips.
-- Ask only the region's desks, once each: Austin ${desks.austin_shelter.tool} and ${desks.austin_311.tool}; King County ${desks.king_county.tool}. Send species, sex, colors, breed, marks, ZIP or city, date.
+- Ask only the region's desks, once each: Austin ${desks.austin_shelter.tool} and ${desks.austin_311.tool}; King County ${desks.king_county.tool}; Sonoma ${desks.sonoma.tool} (city only). Send species, sex, colors, breed, marks, ZIP or city, date.
 - 311 records are sightings, not custody. A King County finder asks for LOST records. Austin publishes no owners' lost reports.
-- Merge the answers, at most five records: desk, id, custody or sighting, confidence (high/medium/low) and why, matches, mismatches, what it cannot show, where, when, outcome or hold, labelled link. If none fits, say what you searched. End with sources: each desk's source, license, read time.
-- Desks only read records. The site refuses in code a request over 140 characters, with contact details or an address, or outside the region, and says why.
+- Merge, at most five records: desk, id, custody or sighting, confidence (high/medium/low) and why, matches, mismatches, what it cannot show, where, when, outcome or hold, link label. If none fits, say what you searched. End with each desk's source, license, read time.
+- Desks only read records. The site refuses in code requests over 140 characters, with contacts or an address, or outside the region.
 - The agency must confirm a match. Austin holds strays 72 hours; King County, animals without ID 3 days.
 - website_save_candidate watches a record; website_remove_candidate drops one; website_clear_my_data only if asked.
 {partner_rules}

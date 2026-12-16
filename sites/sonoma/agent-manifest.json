@@ -1,0 +1,78 @@
+{
+  "brand": "Sonoma County Shelter Desk",
+  "networks": [
+    {
+      "name": "sonoma_shelter_desk",
+      "front_man": "sonoma_shelter_desk_assistant",
+      "hocon": "./sonoma_shelter_desk.network.json",
+      "description": "Searches Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), read live, for animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city, not a street or ZIP: stray, confiscate, owner surrender, quarantine, adoption return, born here records by species, date, area and description, with official links. Unofficial.",
+      "tags": [
+        "agentified-website",
+        "lost-and-found-pets",
+        "open-data"
+      ],
+      "sample_queries": [
+        "Any stray male huskies taken in at Santa Rosa this week?",
+        "Was animal A446155 returned to its owner yet?",
+        "Show small white dogs brought in from Petaluma since December 1.",
+        "Can you hold a dog for me until Saturday?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls no other sites. Other agent sites may run this network and use its two public reads."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "sonoma_shelter_desk",
+    "front_man": "sonoma_shelter_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#3d4f7a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "sonoma_shelter_desk",
+        "front_man": "sonoma_shelter_desk_assistant",
+        "aliases": [
+          "sonoma_shelter_desk",
+          "sonoma_shelter_desk_assistant"
+        ],
+        "url": "sonoma_shelter_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_records",
+      "get_record"
+    ]
+  }
+}

@@ -22,7 +22,7 @@ export function registerActions(actions) {
         looks: { type: "string", maxLength: 300 },
         date: { type: "string", format: "date" },
         area: { type: "string", maxLength: 80, description: "ZIP code or city only, never a street address." },
-        region: { type: "string", enum: ["austin", "king_county"] },
+        region: { type: "string", enum: ["austin", "king_county", "sonoma"] },
       },
     },
     execute: (args) => {

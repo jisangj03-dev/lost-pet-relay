@@ -124,7 +124,6 @@ export const ADAPTERS = {
       };
     },
     // The center's outcomes feed says whether an animal has already left, and how.
-    // The center's outcomes feed says whether an animal has already left, and how.
     // One query for a page of ids; the latest outcome per id wins.
     async statusMany(ids) {
       const out = {};
@@ -165,6 +164,33 @@ export const ADAPTERS = {
       };
     },
   },
+  // Sonoma County Animal Services: one row per intake, with its outcome once the animal leaves.
+  sonoma: {
+    dateField: "intake_date",
+    idField: "id",
+    normalize(r) {
+      const place = (r.intake_jurisdiction || "").replace(/^\*/, "").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+      return {
+        id: r.id,
+        kind: (r.intake_type || "").toLowerCase(),
+        kind_plain: { STRAY: "Stray brought to the shelter", CONFISCATE: "Taken in by an officer", QUARANTINE: "Held in quarantine", "OWNER SURRENDER": "Given up by its owner" }[r.intake_type] || (r.intake_type || "").toLowerCase(),
+        species: r.type || "",
+        name: "",
+        breed: r.breed || "",
+        color: r.color || "",
+        sex: r.sex || "",
+        age: "",
+        date: day(r.intake_date),
+        date_label: "Taken in on",
+        area: place === "County" ? "Unincorporated Sonoma County" : place,
+        description: r.size ? `Size: ${r.size.toLowerCase()}` : "",
+        center: "Sonoma County Animal Services, 1247 Century Ct, Santa Rosa, CA 95403",
+        status: r.outcome_type ? { outcome: r.outcome_type.toLowerCase(), outcome_date: day(r.outcome_date) } : { outcome: "none recorded", note: "No outcome in the public feed when read: the animal may still be at the shelter. Call or visit to confirm." },
+        link: CONFIG.recordPage || "",
+        link_label: `Sonoma County Animal Services found-pets page (no page per animal; give the shelter ID ${r.id})`,
+      };
+    },
+  },
 };
 
 async function getJson(url) {
@@ -172,6 +198,9 @@ async function getJson(url) {
   if (!response.ok) throw new Error(`The open-data feed answered ${response.status}.`);
   return response.json();
 }
+
+// Words almost every record or description shares; they would only add noise to the order.
+const STOP = new Set(["mix", "mixed", "and", "the", "with", "about", "year", "years", "old", "eyes"]);
 
 const SPECIES = {
   dog: ["dog", "puppy"],
@@ -214,7 +243,7 @@ export class Desk {
       const parts = String(args.area).toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
       rows = rows.filter((r) => parts.some((p) => r.area.toLowerCase().includes(p)));
     }
-    const words = [...new Set(String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2))];
+    const words = [...new Set(String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)))];
     const scored = rows.map((r) => {
       const hay = `${r.breed} ${r.color} ${r.sex} ${r.description} ${r.name}`.toLowerCase();
       return { r, hits: words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(hay))) };

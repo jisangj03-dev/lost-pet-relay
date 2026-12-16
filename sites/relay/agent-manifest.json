@@ -5,7 +5,7 @@
       "name": "lost_pet_relay",
       "front_man": "lost_pet_relay_assistant",
       "hocon": "./lost_pet_relay.network.json",
-      "description": "Keeps one lost or found pet report in your browser and asks the public shelter desks for your area, each after you agree, which records fit it and why. Austin and King County. Unofficial.",
+      "description": "Keeps one lost or found pet report in your browser and asks the public shelter desks for your area, each after you agree, which records fit it and why. Austin, King County and Sonoma County. Unofficial.",
       "tags": [
         "agentified-website",
         "lost-and-found-pets",
@@ -26,7 +26,8 @@
   "allowed_peers": [
     "http://localhost:8081",
     "http://localhost:8082",
-    "http://[::1]:8083"
+    "http://[::1]:8083",
+    "http://localhost:8084"
   ],
   "peer_policy": {
     "mode": "closed",
