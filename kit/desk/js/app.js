@@ -84,7 +84,7 @@ export class DeskPage {
         item.append(el("p", { class: "status" }, left));
       }
       // While the stray hold is still open, the decision first: about how long is left and what to do.
-      if (!r.status?.outcome_date && r.hold_hours_left > 0) item.append(el("p", { class: "urgent" }, `Hold ends in about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"}: call or visit ${r.center || "the shelter"} and give ID ${r.id}.`));
+      if (!r.status?.outcome_date && r.hold_hours_left > 0) item.append(el("p", { class: "urgent" }, `${/^If this was a loose pet/.test(r.hold_note || "") ? "If this was a loose pet, the hold" : "Hold"} ends in about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"}: call or visit ${r.center || "the shelter"} and give ID ${r.id}.`));
       if (r.hold_note && !r.status?.outcome_date) item.append(el("p", { class: "hold" }, r.hold_note));
       if (r.description) item.append(el("p", { class: "desc" }, r.description));
       const foot = el("p", { class: "rec-foot" }, `ID ${r.id} · `);

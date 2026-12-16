@@ -220,4 +220,8 @@ That runtime has no `website_*` tools yet. Before a site switches to it, move th
 above to it and check that it offers those tools and runs a partner network on the
 caller's model and step limit.
 
-Lost Pet Relay changes: `runner.js` calls `globalThis.agenticWebRequestGuard` (if a site sets one) before the consent card of a remote call and returns its refusal to the agent; `ui.js` shows the whole request on the consent card instead of its first 140 characters.
+Lost Pet Relay changes, four in all:
+1. `runner.js` calls `globalThis.agenticWebRequestGuard` (if a site sets one) before the consent card of a remote call and returns its refusal to the agent.
+2. `ui.js` shows the whole request on the consent card instead of its first 140 characters.
+3. `runner.js` passes each remote call's answer to `globalThis.agenticWebResponseSeen` (if set), so the site knows which records the desks returned.
+4. `runner.js` passes the front agent's final answer to `globalThis.agenticWebAnswerCheck` (if set) and appends the line it returns, noted in the trace as `answer_check`; the relay uses it to name record IDs that no desk returned.

@@ -70,7 +70,6 @@ const SYNONYMS = [
   ["brown", "chocolate", "tan", "fawn", "liver"],
   ["grey", "gray", "blue", "silver"],
   ["black", "ebony"],
-  ["tabby", "brown tabby", "orange tabby"],
   ["orange", "ginger", "red"],
   ["spotted", "merle", "tricolor", "tri"],
 ];

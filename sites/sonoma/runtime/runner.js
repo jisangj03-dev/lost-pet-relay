@@ -472,6 +472,9 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
     const receipts = await ctx.actions.execute(plan, confirm, crypto.randomUUID());
     const receipt = receipts?.[0];
     if (!receipt) return { action: entry.ref, status: "cancelled", message: "Customer declined; nothing was submitted." };
+    // A site may keep what a partner's bridge action returned (code output, not a model's words),
+    // to check its own agent's final answer against it later.
+    if (!ctx.isTop) globalThis.agenticWebResponseSeen?.({ network: ctx.network.name, action: registered.name, text: JSON.stringify(receipt) });
     // What the action wrote to sly_data stays in this network's sly_data. The model gets
     // the receipt without it, and the trace shows only the key names.
     if (receipt.slyData) {
@@ -601,8 +604,6 @@ export async function dispatchToolCall(ctx, entry, args, parentSpan, chain) {
       chat_filter: { chat_filter_type: "MINIMAL" },
     };
     const { result, slyData: returned } = await session.invoke(request, { parentSpan, chain, composition: ctx.composition });
-    // A site may keep what peers actually returned, to check its own agent's answer against it later.
-    globalThis.agenticWebResponseSeen?.({ url: entry.url, text: typeof result === "string" ? result : JSON.stringify(result) });
     // Keep only the fields this agent accepts back (allow.from_downstream). They join this
     // call's sly_data, never the text the model reads. "__proto__" would change the
     // object's prototype instead of adding a field, so it is skipped.

@@ -223,5 +223,5 @@ caller's model and step limit.
 Lost Pet Relay changes, four in all:
 1. `runner.js` calls `globalThis.agenticWebRequestGuard` (if a site sets one) before the consent card of a remote call and returns its refusal to the agent.
 2. `ui.js` shows the whole request on the consent card instead of its first 140 characters.
-3. `runner.js` passes each remote call's answer to `globalThis.agenticWebResponseSeen` (if set), so the site knows which records the desks returned.
-4. `runner.js` passes the front agent's final answer to `globalThis.agenticWebAnswerCheck` (if set) and appends the line it returns, noted in the trace as `answer_check`; the relay uses it to name record IDs that no desk returned.
+3. `runner.js` passes what each partner bridge action returned (its code's output, not the partner agent's words) to `globalThis.agenticWebResponseSeen` (if set), so the site knows which records the desks' searches returned.
+4. `runner.js` passes the front agent's final answer to `globalThis.agenticWebAnswerCheck` (if set) and appends the line it returns, noted in the trace as `answer_check`; the relay uses it to name record IDs that no desk search returned.

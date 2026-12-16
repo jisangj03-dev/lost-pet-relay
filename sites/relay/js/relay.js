@@ -188,19 +188,19 @@ class RelayPage {
       if (id === "king_county") extra.kind = r.mode === "found" ? "lost" : "found, adoptable";
       // An owner's search skips animals given up by their owners and returns after adoption.
       if (id === "austin_shelter" && r.mode === "lost") extra.kind = "stray, aco - impound";
-      // The description gets what room is left under the 140-character guard; the rest stays here, and the dialog says so.
-      const { words, dropped } = fitWords(r.looks, 140 - Object.values({ since, near, ...extra }).join(" ").length - 1);
+      // The description gets what room is left in the request line (requestText) under the 140-character guard;
+      // the rest stays here, and the dialog says so. Both paths send these same words.
+      const head = Object.entries({ since, near, ...extra }).map(([k, v]) => `${k}: ${v}`).join("; ");
+      const { words, dropped } = fitWords(r.looks, 140 - head.length - "; looks: ".length);
       return { id, desk, args: { since, near, words, ...extra }, dropped };
     });
   }
 
-  /** The search as one line of text for a desk's agent, under 140 characters: the facts first, then as many of
-   *  the visitor's words as fit (the same words Check now sends). */
+  /** The search as one line of text: what the guard checks on both paths and what the assistant is handed.
+   *  plannedSearches already fitted the words to this line, so it is never over 140 characters. */
   requestText(args) {
     const { words, ...facts } = args;
-    const head = Object.entries(facts).map(([k, v]) => `${k}: ${v}`).join("; ");
-    const tail = words ? `; looks: ${words}` : "";
-    return (head + tail).length <= 140 ? head + tail : `${head}; looks: ${fitWords(words, 140 - head.length - 9).words}`.replace(/; looks: $/, "");
+    return Object.entries(facts).map(([k, v]) => `${k}: ${v}`).join("; ") + (words ? `; looks: ${words}` : "");
   }
 
   /** Ask a desk through its published action bridge (spec: cross-site actions), no AI involved. */
@@ -238,8 +238,8 @@ class RelayPage {
     const out = document.querySelector("#results");
     const planned = this.plannedSearches();
     if (!planned.length) { out.replaceChildren(el("p", { class: "muted" }, "Save your report first.")); return; }
-    // The same code guard as the assistant's partner calls: nothing is sent if any request fails it.
-    const refused = planned.map((p) => [p.desk.name, this.guard(p.desk.bridge, Object.values(p.args).join(" "))]).filter(([, why]) => why);
+    // The same code guard on the same line of text as the assistant's partner calls: nothing is sent if any request fails it.
+    const refused = planned.map((p) => [p.desk.name, this.guard(p.desk.bridge, this.requestText(p.args))]).filter(([, why]) => why);
     if (refused.length) {
       out.replaceChildren(el("p", { class: "error" }, `Nothing was sent: ${refused.map(([name, why]) => `the request to ${name} was refused because ${why}`).join("; ")}. Edit "Its name and what it looks like" and save again.`));
       return;
@@ -275,17 +275,18 @@ class RelayPage {
     box.append(el("h3", {}, `${p.desk.name}${p.desk.custody ? "" : " · sightings, not animals in custody"}`));
     if (!result?.ok) { box.append(el("p", { class: "error" }, result?.reason || "No answer.")); return box; }
     const read = at(result.read_at, p.id);
-    box.append(el("p", { class: "muted" }, `${result.pass_filters} of ${result.records_in_window} records since ${result.searched.since} fit; ${result.share_a_word} share a word with your description. Showing the first 5, open holds first. Source: ${result.source}. License: ${result.license}. Read ${read}.`));
+    box.append(el("p", { class: "muted" }, `${result.pass_filters} of ${result.records_in_window} records since ${result.searched.since} fit; ${result.share_a_word} share a word with your description. Showing the 5 that fit best, in the desk's order. Source: ${result.source}. License: ${result.license}. Read ${read}.`));
     const list = el("ol", { class: "cands" });
-    // Of the five that fit best, a hold still running comes first, the soonest end on top: that is the one to act on.
-    const open = (r) => !r.status?.outcome_date && r.hold_hours_left > 0;
-    const first = result.records.slice(0, 5).map((r, i) => [r, i]).sort(([a, i], [b, j]) => (open(b) - open(a)) || (open(a) ? a.hold_hours_left - b.hold_hours_left : i - j)).map(([r]) => r);
+    // The five that fit best stay in the desk's order; the holds still running among them are named first, soonest end on top.
+    const first = result.records.slice(0, 5);
+    const open = first.filter((r) => !r.status?.outcome_date && r.hold_hours_left > 0).sort((a, b) => a.hold_hours_left - b.hold_hours_left);
+    if (open.length) box.append(el("p", { class: "urgent" }, `Holds still open among these: ${open.map((r) => `ID ${r.id}, about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"} left${/^If this was a loose pet/.test(r.hold_note || "") ? " if it was a loose pet" : ""}`).join("; ")}.`));
     for (const r of first) {
       const li = el("li");
       const outcome = r.status?.outcome_date ? `Outcome: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
       const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), r.name && `name "${r.name}"`, `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
       // The decision first: while the hold is still open, how long is left and what to do.
-      if (!r.status?.outcome_date && r.hold_hours_left > 0) li.append(el("p", { class: "urgent" }, `Hold ends in about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"}: call or visit ${r.center || "the shelter"} and give ID ${r.id}.`));
+      if (!r.status?.outcome_date && r.hold_hours_left > 0) li.append(el("p", { class: "urgent" }, `${/^If this was a loose pet/.test(r.hold_note || "") ? "If this was a loose pet, the hold" : "Hold"} ends in about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"}: call or visit ${r.center || "the shelter"} and give ID ${r.id}.`));
       li.append(el("p", {}, summary));
       // King County publishes a photo for many records; it loads from the county's photo host, nothing is sent with it.
       let photo = null;
@@ -378,14 +379,15 @@ export class App {
 }
 
 globalThis.agenticWebRequestGuard = ({ url, requestText }) => App.page?.guard(url, requestText) || "";
-// What the desks returned in this page's life, so the assistant's final answer can be checked in code:
-// an ID no desk returned, and not in the report or watch list, is marked as unverified.
+// What the desks' search actions returned in this page's life (their bridges' code output, not the desk agents'
+// words), so the assistant's final answer can be checked in code: an ID no desk search returned, and not in the
+// report or watch list, is marked as unverified.
 const returned = [];
 globalThis.agenticWebResponseSeen = ({ text }) => { returned.push(String(text || "")); };
 globalThis.agenticWebAnswerCheck = (answer) => {
   const page = App.page;
   const ids = unknownIds(answer, [...returned, JSON.stringify(page?.state || {})].join("\n"));
-  return ids.length ? `Checked in code: no desk returned ${ids.length === 1 ? "ID" : "IDs"} ${ids.join(", ")} in this conversation, and ${ids.length === 1 ? "it is" : "they are"} not on your watch list. Treat ${ids.length === 1 ? "it" : "them"} as unverified until the desk's own page shows ${ids.length === 1 ? "it" : "them"}.` : "";
+  return ids.length ? `Checked in code: no desk search returned ${ids.length === 1 ? "ID" : "IDs"} ${ids.join(", ")} in this conversation, and ${ids.length === 1 ? "it is" : "they are"} not on your watch list. Treat ${ids.length === 1 ? "it" : "them"} as unverified until the desk's own page shows ${ids.length === 1 ? "it" : "them"}.` : "";
 };
 
 if (typeof document !== "undefined" && document.querySelector("#report")) {

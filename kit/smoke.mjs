@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { personalData, fitWords, unknownIds } from "../relay/js/guard.js";
 assert.deepEqual(unknownIds("Record 39113 and 39121, ZIP 78702, 311 report 26-00393868, A757340", '{"id":"39113","area":"TX 78702"} 26-00393868 A757340'), ["39121"], "unknownIds flags only IDs nobody returned");
 assert.deepEqual(unknownIds("Record 38987 · Seattle, WA, 98105 · Sonoma, CA 95476", ""), ["38987"], "a ZIP after a state is not an ID");
+assert.deepEqual(unknownIds("Intake ID 7824, then ID 7825; taken in 2026-12-14 near 1200 E 7th", '{"id":"7824"}'), ["7825"], "a four-digit Austin ID counts after ID; a year or street number does not");
+for (const t of ["Rocky. Black lab mix, found near 1200 E 7th", "500 W 6th", "3000 N 35th"]) assert.ok(personalData(t), `guard refuses a numbered street: ${t}`);
+// The exact line both paths guard (requestText): a ZIP followed by a breed is not an address.
+for (const t of ["since: 2026-12-09; near: 78702; sex: male; species: dog; looks: West Highland terrier", "since: 2026-12-09; near: 78702; species: dog; looks: St Bernard mix brown white"]) assert.equal(personalData(t), "", `guard passes: ${t}`);
 import { blockKey, sameBlock, sameBlockLinks } from "../relay/js/join.js";
 {
   assert.equal(blockKey("1200 block of E 7th Street, AUSTIN, TX, 78702"), blockKey("1200 BLOCK OF EAST 7TH ST, AUSTIN, TX 78702"), "blockKey ignores street type and spells directions one way");
