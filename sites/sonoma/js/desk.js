@@ -47,7 +47,15 @@ function strayHold(iso) {
   // Compare on the same local clock: Austin's time now, daylight saving included.
   const austinNow = Date.parse(new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).replace(" ", "T") + "Z");
   const past = t + 72 * 3600000 < austinNow;
-  return past ? `Austin's 72-hour stray hold from intake ended about ${end}; the animal may now be up for adoption or transfer` : `Austin's 72-hour stray hold from intake runs to about ${end}, Austin time`;
+  return past ? `Austin's 72-hour stray hold from intake ended about ${end}, Austin time; the animal may now be up for adoption or transfer` : `Austin's 72-hour stray hold from intake runs to about ${end}, Austin time`;
+}
+
+/** Hours from now until the 72-hour hold from intake ends, on Austin's clock (negative once it has ended). */
+function holdHoursLeft(iso) {
+  const t = Date.parse(String(iso).slice(0, 19) + "Z");
+  if (!t) return null;
+  const austinNow = Date.parse(new Date().toLocaleString("sv-SE", { timeZone: "America/Chicago" }).replace(" ", "T") + "Z");
+  return Math.round((t + 72 * 3600000 - austinNow) / 3600000);
 }
 
 /** Owners and agencies name the same dog differently; each group counts as one word. */
@@ -84,7 +92,7 @@ export const ADAPTERS = {
         id: r.animal_id || r.impound_no,
         kind: (r.record_type || "").toLowerCase(),
         species: r.animal_type || "",
-        name: r.record_type === "LOST" ? (r.animal_name || "") : "",
+        name: r.record_type === "LOST" ? realName(r.animal_name) : "",
         breed: r.animal_breed || "",
         color: r.animal_color || "",
         sex: r.animal_gender || "",
@@ -116,11 +124,13 @@ export const ADAPTERS = {
         sex: r.sex || "",
         age: r.date_of_birth ? `born ${day(r.date_of_birth)} as the center recorded it` : "",
         date: day(r.source_date),
+        time: String(r.source_date || "").slice(11, 16),
         date_label: "Taken in on",
         area: block(r.found_address).replace(/,\s*(United States|Un(known)?)$/i, ""),
         description: "",
         center: "Austin Animal Center, 7201 Levander Loop Bldg. A, Austin, TX 78702",
         hold_note: r.source_name === "Stray" ? strayHold(r.source_date) : r.source_name === "ACO - Impound" ? `If this was a loose pet: ${strayHold(r.source_date)}` : "",
+        hold_hours_left: ["Stray", "ACO - Impound"].includes(r.source_name) ? holdHoursLeft(r.source_date) : null,
         link: CONFIG.recordPage || "",
         link_label: `Austin Animal Services lost-and-found page (the open feed has no link per animal; give the center ID ${r.animal_id})`,
       };
@@ -205,8 +215,8 @@ async function getJson(url) {
 // Words almost every record or description shares; they would only add noise to the order.
 const STOP = new Set(["mix", "mixed", "and", "the", "with", "about", "year", "years", "old", "eyes"]);
 
-/** A name the center recorded, without placeholders such as "Unknown" and without a leading "*". */
-const realName = (n) => { const t = String(n || "").replace(/^\*/, "").trim(); return /^(unknown|none|no name|n\/a)?$/i.test(t) ? "" : t; };
+/** A name the agency recorded, without placeholders such as "Unknown" or "Dog" and without a leading "*". */
+const realName = (n) => { const t = String(n || "").replace(/^\*/, "").trim(); return /^(unknown|none|no name|n\/a|dog|cat|puppy|kitten)?$/i.test(t) ? "" : t; };
 
 /** The agency's own JSON for one record, so anyone can check a result against the source. */
 const rawUrl = (id) => `${CONFIG.feed}?${Desk.adapter.idField}=${encodeURIComponent(id)}`;
@@ -245,7 +255,8 @@ export class Desk {
     const total = rows.length;
     if (args.species) {
       const want = SPECIES[String(args.species).toLowerCase()] || [String(args.species).toLowerCase()];
-      rows = rows.filter((r) => want.includes(r.species.toLowerCase()));
+      // A record whose feed leaves the species blank (an Austin 311 found-animal request) is kept.
+      rows = rows.filter((r) => !r.species || want.includes(r.species.toLowerCase()));
     }
     if (args.kind) {
       const kinds = String(args.kind).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
@@ -256,19 +267,23 @@ export class Desk {
       rows = rows.filter((r) => parts.some((p) => r.area.toLowerCase().includes(p)));
     }
     const words = [...new Set(String(args.words || "").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w)))];
-    // near and sex only sort, like words: a record in a near place gains one, a record of the other sex loses one.
+    // near and sex only sort, like words: a record whose place contains the ZIP or city gains one, a record of the other sex loses one.
     const near = String(args.near || "").toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
     const sex = /^(male|female)$/i.test(args.sex || "") ? args.sex.toLowerCase() : "";
     const scored = rows.map((r) => {
       const hay = `${r.breed} ${r.color} ${r.sex} ${r.description} ${r.name}`.toLowerCase();
-      const hits = words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(hay)));
+      // Whole words only: "chest" does not match "Chestnut".
+      const hits = words.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}\\b`).test(hay)));
       const isNear = near.some((p) => r.area.toLowerCase().includes(p));
       const otherSex = Boolean(sex) && /\b(male|female)\b/i.test(r.sex) && !new RegExp(`\\b${sex}\\b`, "i").test(r.sex);
       // A word found in the breed counts twice, so a breed match outranks two colors.
-      const score = hits.length + hits.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}`).test(r.breed.toLowerCase()))).length + (isNear ? 1 : 0) - (otherSex ? 1 : 0);
+      const score = hits.length + hits.filter((w) => variants(w).some((v) => new RegExp(`\\b${v}\\b`).test(r.breed.toLowerCase()))).length + (isNear ? 1 : 0) - (otherSex ? 1 : 0);
       return { r, hits, score, isNear, otherSex };
     });
-    scored.sort((x, y) => y.score - x.score || (y.r.date > x.r.date ? 1 : -1));
+    // Ties: newest first, or oldest first when asked (a list of holds that end soonest).
+    const oldest = args.oldest_first === true;
+    const when = (r) => `${r.date} ${r.time || ""}`;
+    scored.sort((x, y) => y.score - x.score || (when(y.r) > when(x.r) ? 1 : -1) * (oldest ? -1 : 1));
     const page = scored.slice(0, limit).map(({ r, hits, isNear, otherSex }) => ({ ...r, matched_words: hits, ...(near.length ? { near: isNear } : {}), ...(otherSex ? { sex_differs: true } : {}), agency_data: rawUrl(r.id) }));
     if (Desk.adapter.statusMany) {
       const st = await Desk.adapter.statusMany(page);
@@ -281,11 +296,11 @@ export class Desk {
       source_url: CONFIG.sourcePage,
       license: CONFIG.license || "",
       read_at: new Date().toISOString(),
-      searched: { since, species: args.species || "any", kind: args.kind || "any", area: args.area || "any", near: near.join(", "), sex: sex || "any", words: words.join(" ") },
+      searched: { since, species: args.species || "any", kind: args.kind || "any", area: args.area || "any", near: near.join(", "), sex: sex || "any", words: words.join(" "), ties: oldest ? "oldest first" : "newest first" },
       records_in_window: total,
       pass_filters: scored.length,
       share_a_word: scored.filter((x) => x.hits.length).length,
-      order: "Records that share more of the words (or a common name for them, like pittie for pit bull; a breed word counts twice) come first, one place higher if in a near place, one lower if of the other sex, then the newest. Words, near and sex only sort; they never remove a record.",
+      order: "Records that share more of the words (or a common name for them, like pittie for pit bull; a breed word counts twice) come first, one place higher if its place contains the near ZIP or city, one lower if of the other sex, then the newest (the oldest with oldest_first). Words are matched whole. Words, near and sex only sort; they never remove a record.",
       records: page,
       note: scored.length > limit ? `Showing the first ${limit} of ${scored.length}. Narrow the area or dates, or add words, to see others.` : "",
     };

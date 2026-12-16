@@ -11,3 +11,14 @@ export function personalData(text) {
     || /\b\d{2,6}\s+(?:n|s|e|w|north|south|east|west)\.?\s+[a-z]/i.test(text)) return "it contains a street address; use a ZIP code or city";
   return "";
 }
+
+/** As many whole words of the description as fit in room characters, and what was left out. */
+export function fitWords(text, room) {
+  const all = String(text || "").trim().split(/\s+/).filter(Boolean);
+  const kept = [];
+  for (const w of all) {
+    if ([...kept, w].join(" ").length > room) break;
+    kept.push(w);
+  }
+  return { words: kept.join(" "), dropped: all.slice(kept.length).join(" ") };
+}

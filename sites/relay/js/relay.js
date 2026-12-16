@@ -2,7 +2,7 @@
 // (localStorage). The assistant reads the report with get_report and asks the shelter
 // desks of the report's region, each after the visitor agrees on a consent card.
 import { DESKS } from "./desks.js";
-import { personalData } from "./guard.js";
+import { personalData, fitWords } from "./guard.js";
 
 const KEY = "lost-pet-relay:v1";
 const REGIONS = {
@@ -145,9 +145,10 @@ class RelayPage {
     const refused = personalData(text);
     if (refused) return refused;
     const region = REGIONS[this.state.report?.region];
+    if (!region) return "there is no saved report, so no region to ask in; save the report first";
     let origin = "";
     try { origin = new URL(url).origin; } catch { return "the desk address is not valid"; }
-    if (region && !region.desks.some((id) => DESKS[id].origin === origin)) return `that desk does not cover the report's region (${region.label})`;
+    if (!region.desks.some((id) => DESKS[id].origin === origin)) return `that desk does not cover the report's region (${region.label})`;
     return "";
   }
 
@@ -166,14 +167,17 @@ class RelayPage {
       const zip = parts.find((p) => /^\d{5}$/.test(p));
       const city = parts.find((p) => !/^\d/.test(p));
       const near = (desk.cityOnly ? city : zip || city) || parts[0];
-      const args = { since, near, words: r.looks.slice(0, 100) };
-      if (sex) args.sex = sex.toLowerCase();
-      if (desk.custody || r.species === "dog") args.species = r.species;
-      else args.kind = "loose animal not dog";
-      if (id === "king_county") args.kind = r.mode === "found" ? "lost" : "found, adoptable";
+      const extra = {};
+      if (sex) extra.sex = sex.toLowerCase();
+      if (desk.custody || r.species === "dog") extra.species = r.species;
+      // 311 has no cat type: a cat may be under "Loose Animal Not Dog" or "Found Animal Assistance".
+      else extra.kind = "loose animal not dog, found animal assistance";
+      if (id === "king_county") extra.kind = r.mode === "found" ? "lost" : "found, adoptable";
       // An owner's search skips animals given up by their owners and returns after adoption.
-      if (id === "austin_shelter" && r.mode === "lost") args.kind = "stray, aco - impound";
-      return { id, desk, args };
+      if (id === "austin_shelter" && r.mode === "lost") extra.kind = "stray, aco - impound";
+      // The description gets what room is left under the 140-character guard; the rest stays here, and the dialog says so.
+      const { words, dropped } = fitWords(r.looks, 140 - Object.values({ since, near, ...extra }).join(" ").length - 1);
+      return { id, desk, args: { since, near, words, ...extra }, dropped };
     });
   }
 
@@ -218,9 +222,9 @@ class RelayPage {
       out.replaceChildren(el("p", { class: "error" }, `Nothing was sent: ${refused.map(([name, why]) => `the request to ${name} was refused because ${why}`).join("; ")}. Edit "Its name and what it looks like" and save again.`));
       return;
     }
-    const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets only: ${Object.entries(p.args).map(([k, v]) => `${k} "${v}"`).join(", ")}`);
+    const lines = planned.map((p) => `${p.desk.name} (${p.desk.origin}) gets only: ${Object.entries(p.args).map(([k, v]) => `${k} "${v}"`).join(", ")}${p.dropped ? `. Left out to stay under 140 characters: "${p.dropped}"` : ""}`);
     const hosts = [...new Set(planned.map((p) => p.desk.feedHost))].join(" and ");
-    if (!(await this.askConsent("Ask these desks?", lines, `Nothing else leaves this page. Each desk runs in your browser: it asks ${hosts} only for records since that date, then filters and sorts them by your report inside this browser, without sending the report on. None of these sites has a server that stores your request.`))) return;
+    if (!(await this.askConsent("Ask these desks?", lines, `Nothing else leaves this page. Each desk runs in your browser: it asks ${hosts} only for records since that date, then filters and sorts them by your report inside this browser, without sending the report on. These are static pages with no backend of ours: the request goes to each desk's frame in this browser, not to a server.`))) return;
     out.replaceChildren(el("p", { class: "muted" }, "Asking the desks…"));
     const blocks = await Promise.all(planned.map(async (p) => {
       try { return this.renderDeskResult(p, await this.callDesk(p.desk, "search_records", p.args)); }
@@ -233,15 +237,17 @@ class RelayPage {
     const box = el("div", { class: "desk-result" });
     box.append(el("h3", {}, `${p.desk.name}${p.desk.custody ? "" : " · sightings, not animals in custody"}`));
     if (!result?.ok) { box.append(el("p", { class: "error" }, result?.reason || "No answer.")); return box; }
-    const read = new Date(result.read_at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    const read = new Date(result.read_at).toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
     box.append(el("p", { class: "muted" }, `${result.pass_filters} of ${result.records_in_window} records since ${result.searched.since} fit; ${result.share_a_word} share a word with your description. Showing the first 5. Source: ${result.source}. License: ${result.license}. Read ${read}.`));
     const list = el("ol", { class: "cands" });
     for (const r of result.records.slice(0, 5)) {
       const li = el("li");
       const outcome = r.status?.outcome_date ? `Outcome: ${r.status.outcome}, ${r.status.outcome_date}.` : r.status ? "No outcome recorded when read." : "";
       const summary = [r.kind_plain || r.kind, [r.species, r.breed, r.color].filter(Boolean).join(", "), r.name && `name "${r.name}"`, `${r.date_label} ${r.date}`, r.area].filter(Boolean).join(" · ");
+      // The decision first: while the hold is still open, how long is left and what to do.
+      if (!r.status?.outcome_date && r.hold_hours_left > 0) li.append(el("p", { class: "urgent" }, `Hold ends in about ${r.hold_hours_left} hour${r.hold_hours_left === 1 ? "" : "s"}: call or visit ${r.center || "the shelter"} and give ID ${r.id}.`));
       li.append(el("p", {}, summary));
-      const why = [r.matched_words?.length ? `shares: ${r.matched_words.join(", ")}` : "", r.near ? "in or near your area" : "", r.sex_differs ? "listed as the other sex" : ""].filter(Boolean).join(" · ");
+      const why = [r.matched_words?.length ? `shares: ${r.matched_words.join(", ")}` : "", r.near ? "in your ZIP or city" : "", r.sex_differs ? "listed as the other sex" : ""].filter(Boolean).join(" · ");
       if (why) li.append(el("p", { class: "muted" }, why[0].toUpperCase() + why.slice(1)));
       if (outcome || r.hold_note) li.append(el("p", { class: "hold" }, [outcome, r.status?.outcome_date ? "" : r.hold_note].filter(Boolean).join(" ")));
       const foot = el("p", {}, `ID ${r.id} · `);
@@ -272,7 +278,7 @@ class RelayPage {
     const lines = desks.map((d) => `${d.name} (${d.origin}) gets the ids: ${this.state.watch.filter((w) => w.desk === d.name).map((w) => w.id).join(", ")}`);
     const hosts = [...new Set(desks.map((d) => d.feedHost))].join(" and ");
     if (!(await this.askConsent("Check your watched records again?", lines, `Each desk looks these ids up at ${hosts}, from your browser. Nothing else leaves this page.`))) return;
-    const now = new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+    const now = new Date().toLocaleString("en-US", { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
     for (const w of this.state.watch) {
       try {
         const res = await this.callDesk(byDesk.get(w.desk), "get_record", { id: w.id });

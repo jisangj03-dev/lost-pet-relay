@@ -1,14 +1,14 @@
-Run: node kit/eval.mjs 55, 2026-12-16T03:36Z
+Run: node kit/eval.mjs 55, 2026-12-16T04:16Z
 Austin, reclaimed strays and officer pickups taken in since 2026-10-22: 72 animals (51 skipped: no ZIP, or not a stray or officer pickup).
-zip none    : top 1 11%, top 5 32%, not in first 50 3; median rank 11; median candidates 18
+zip none    : top 1 11%, top 5 33%, not in first 50 3; median rank 12; median candidates 18
 zip agency  : top 1 82%, top 5 100%, not in first 50 0; median rank 1; median candidates 18
-zip rules   : top 1 81%, top 5 97%, not in first 50 0; median rank 1; median candidates 18
-city rules  : top 1 40%, top 5 64%, not in first 50 3; median rank 2; median candidates 279
-city colors : top 1 7%, top 5 15%, not in first 50 23; median rank 16; median candidates 279
-check rules : top 1 83%, top 5 100%, not in first 50 0; median rank 1; median candidates 285
-check colors: top 1 54%, top 5 90%, not in first 50 0; median rank 1; median candidates 285
-check no ZIP: top 1 46%, top 5 79%, not in first 50 0; median rank 2; median candidates 285
+zip rules   : top 1 81%, top 5 99%, not in first 50 0; median rank 1; median candidates 18
+city rules  : top 1 40%, top 5 63%, not in first 50 3; median rank 2; median candidates 279
+city colors : top 1 8%, top 5 17%, not in first 50 23; median rank 16; median candidates 279
+check rules : top 1 83%, top 5 100%, not in first 50 0; median rank 1; median candidates 286
+check colors: top 1 54%, top 5 90%, not in first 50 0; median rank 1; median candidates 286
+check no ZIP: top 1 46%, top 5 79%, not in first 50 0; median rank 2; median candidates 286
 check name  : top 1 99%, top 5 100%, not in first 50 0; median rank 1; median candidates 270
 check name: the name it went home under plus its colors, for the 68 that went home with a name; the intake already carried that name for 68 of them.
 Examples of rule paraphrases: 36971: "blonde yorkshire terrier mix" -> rank 1; 37053: "white great pyrenees mix" -> rank 1; 35928: "fawn points and black manchester terrier - standard mix" -> rank 1
-Names in custody: of strays and officer pickups taken in since 2026-12-01 with no outcome yet, 65 of 107 carry a name; of the 37 taken in during the last 72 hours, 9.
+Names in custody: of strays and officer pickups taken in since 2026-12-01 with no outcome yet, 65 of 108 carry a name; of the 38 taken in during the last 72 hours, 9.
