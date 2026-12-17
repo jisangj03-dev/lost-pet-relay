@@ -79,7 +79,7 @@
     </div>
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask the shelter desks</h2>
-      <p>Two ways, both through each desk's published open agentic web interface, only after you allow it. <strong>Check now</strong> needs no AI key: it runs the same search on every desk for your region and lists what each returned. <strong>The assistant</strong> (your own AI key) is told to ask the desks' agents, compare every record with your description and say how sure it is; small local models have not done this reliably in our tests (<code>kit/assistant-runs</code>), so Check now is the path to trust.</p>
+      <p>Two ways, both through each desk's published open agentic web interface, only after you allow it. <strong>Check now</strong> needs no AI key: it runs the same search on every desk for your region and lists what each returned. <strong>The assistant</strong> (your own AI key) is told to ask the desks' agents, compare every record with your description and say how sure it is; small local models have not done this reliably in our tests; a free hosted model did, with one slip in each answer we checked against the source records (<code>kit/assistant-runs</code>), so open each record's source before you act, and use Check now when you want no model at all.</p>
       <button type="button" id="check">Check the shelters now</button>
       <div id="results" aria-live="polite"></div>
       <p class="assistant-note">Your messages, your report and the desks' answers go to the LLM provider you choose in the settings below, on your own key. You confirm anything that cannot be undone before it happens.</p>
