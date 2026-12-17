@@ -33,7 +33,7 @@ A desk is a config file plus, when the agency's columns are new, one adapter:
 node kit/make-desk.mjs kit/configs/<agency>.json sites/<agency>
 ```
 
-The script copies the desk page and the browser runtime, writes the agent network, manifest and bridge, and runs the specification's build check. Adapters live in `kit/desk/js/desk.js`; the four there are 26 (King County), 41 (Austin intakes, including the outcome lookup), 26 (Austin 311) and 26 (Sonoma) lines. The Sonoma desk took one adapter, one 24-line config and one line in `kit/desks.local.json`; the relay then needed its region in three places (the form, the region list, the `save_report` schema) its tool name in the relay's instructions, and, because Sonoma's feed has no ZIP, a rule that sends a city-only desk the city.
+The script copies the desk page and the browser runtime, writes the agent network, manifest and bridge, and runs the specification's build check. Adapters live in `kit/desk/js/desk.js`; the four there are 26 (King County), 41 (Austin intakes, including the outcome lookup), 26 (Austin 311) and 26 (Sonoma) lines. The Sonoma desk took one adapter, one 24-line config and one line in `kit/desks.local.json`; the relay then needed its region in the form, the region list and the `save_report` schema, its time zone, its tool name in the relay's instructions, and, because Sonoma's feed gives no ZIP for where an animal was found, a rule that sends a city-only desk the city.
 
 Then build the relay against the desks' origins:
 
