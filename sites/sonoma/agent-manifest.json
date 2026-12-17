@@ -5,7 +5,7 @@
       "name": "sonoma_shelter_desk",
       "front_man": "sonoma_shelter_desk_assistant",
       "hocon": "./sonoma_shelter_desk.network.json",
-      "description": "Searches Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), read live, for animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city, not a street or ZIP: stray, confiscate, owner surrender, quarantine, adoption return, born here records by species, date, area and description, with official links. Unofficial.",
+      "description": "Searches Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), read live, for animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city where the animal was found, not a street or ZIP for that place: stray, confiscate, owner surrender, quarantine, adoption return, born here records by species, date, area and description, with official links. Unofficial.",
       "tags": [
         "agentified-website",
         "lost-and-found-pets",
