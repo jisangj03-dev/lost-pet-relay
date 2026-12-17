@@ -1,0 +1,6 @@
+{
+  "king_county": { "config": "configs/king_county.json", "origin": "https://lostpet-king-county.musunsai.workers.dev" },
+  "austin_shelter": { "config": "configs/austin_shelter.json", "origin": "https://lostpet-austin-shelter.musunsai.workers.dev" },
+  "austin_311": { "config": "configs/austin_311.json", "origin": "https://lostpet-austin-311.musunsai.workers.dev" },
+  "sonoma": { "config": "configs/sonoma.json", "origin": "https://lostpet-sonoma.musunsai.workers.dev" }
+}

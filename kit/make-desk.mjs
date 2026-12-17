@@ -7,6 +7,7 @@
 // It copies the desk page and the browser runtime, writes the config, the manifest and
 // the network, then runs the official build check. A new agency needs a config and, if
 // its feed has new column names, one adapter in desk/js/desk.js.
+import { pagesHeaders } from "./pages-headers.mjs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -149,4 +150,5 @@ await writeFile(path.join(out, "vercel.json"), JSON.stringify({
   ],
 }, null, 2) + "\n");
 
+await writeFile(path.join(out, "_headers"), pagesHeaders(c.network));
 execFileSync(process.execPath, [path.join(KIT, "scripts/build_network.mjs"), path.join(out, `${c.network}.hocon`), "--manifest", path.join(out, "agent-manifest.json")], { stdio: "inherit" });

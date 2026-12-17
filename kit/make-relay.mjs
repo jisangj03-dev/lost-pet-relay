@@ -7,6 +7,7 @@
 //
 // desks.json maps a desk id to its config and the origin it is served from
 // (kit/desks.local.json for local tests, kit/desks.prod.json for the live sites).
+import { pagesHeaders } from "./pages-headers.mjs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -171,4 +172,5 @@ await writeFile(path.join(out, "vercel.json"), JSON.stringify({
   ],
 }, null, 2) + "\n");
 
+await writeFile(path.join(out, "_headers"), pagesHeaders(NETWORK));
 execFileSync(process.execPath, [path.join(KIT, "scripts/build_network.mjs"), path.join(out, `${NETWORK}.hocon`), "--manifest", path.join(out, "agent-manifest.json")], { stdio: "inherit" });

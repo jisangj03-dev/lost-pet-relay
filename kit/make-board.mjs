@@ -3,6 +3,7 @@
 // website can use a desk, not only the relay.
 //
 //   node kit/make-board.mjs <desks.json> <out folder>
+import { pagesHeaders } from "./pages-headers.mjs";
 import { cp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,4 +28,5 @@ const src = /^\w+:\/\/\[/.test(origin) ? origin.split("//")[0] : origin;
 const csp = `default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ${src}; frame-src ${src}; object-src 'none'; base-uri 'none'; form-action 'none'`;
 const index = path.join(out, "index.html");
 await writeFile(index, (await readFile(index, "utf8")).replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">`));
+await writeFile(path.join(out, "_headers"), pagesHeaders());
 console.log(`Hold Board written to ${out}; it calls ${desk.bridge}`);

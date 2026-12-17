@@ -41,6 +41,24 @@ Then build the relay against the desks' origins:
 node kit/make-relay.mjs kit/desks.local.json sites/relay
 ```
 
+## Live sites
+
+Each site is a Cloudflare Workers static-assets project on its own origin: the [relay](https://lostpet-relay.musunsai.workers.dev/), the [King County](https://lostpet-king-county.musunsai.workers.dev/), [Austin shelter](https://lostpet-austin-shelter.musunsai.workers.dev/), [Austin 311](https://lostpet-austin-311.musunsai.workers.dev/) and [Sonoma](https://lostpet-sonoma.musunsai.workers.dev/) desks, and the [Hold Board](https://lostpet-hold-board.musunsai.workers.dev/). The builders write a `_headers` file with the CORS and worker Content-Security-Policy headers the runtime needs (`kit/pages-headers.mjs`). The relay and the Hold Board are built against `kit/desks.prod.json` and deployed from that build, for example:
+
+```
+node kit/make-relay.mjs kit/desks.prod.json <out>/relay
+npx wrangler deploy --name lostpet-relay --assets <out>/relay --compatibility-date 2026-12-10
+```
+
+From the relay's public origin, each desk passes the specification's partner check:
+
+```
+$ node kit/scripts/check_partner.mjs https://lostpet-sonoma.musunsai.workers.dev/sonoma_shelter_desk --origin https://lostpet-relay.musunsai.workers.dev
+OK: https://lostpet-sonoma.musunsai.workers.dev/sonoma_shelter_desk can be called from https://lostpet-relay.musunsai.workers.dev.
+```
+
+(the same line for the other three desks; it also warns that Cloudflare redirects `bridge/action-bridge.html` to `bridge/action-bridge`, which the runtime follows).
+
 ## Run it locally
 
 ```
@@ -52,7 +70,7 @@ node kit/scripts/serve_site.mjs sites/sonoma --port 8084 --open-as localhost
 node kit/scripts/serve_site.mjs sites/hold-board --port 8085
 ```
 
-Open http://127.0.0.1:8080/ (the relay) and http://127.0.0.1:8085/ (the Hold Board). On this machine, each desk passes the specification's partner check from the relay's local origin (to be run again from the public origins):
+Open http://127.0.0.1:8080/ (the relay) and http://127.0.0.1:8085/ (the Hold Board). On this machine, each desk passes the specification's partner check from the relay's local origin:
 
 ```
 $ node kit/scripts/check_partner.mjs http://localhost:8084/sonoma_shelter_desk --origin http://127.0.0.1:8080
