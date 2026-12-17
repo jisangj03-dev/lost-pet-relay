@@ -5,6 +5,11 @@ import { assertModelForRouter, normalizeModelName } from "./model.js";
 import { ProviderError } from "./provider-error.js";
 import { ProviderHttpError } from "./provider-http-error.js";
 
+// Free models to try when the "Connect with OpenRouter" default is rate-limited.
+const OPENROUTER_FALLBACKS = {
+  "nvidia/nemotron-3.5-super-vl:free": ["google/gemma-4-31b-it:free"],
+};
+
 function hostOf(url) {
   try { return new URL(url).host; } catch { return url || "?"; }
 }
@@ -95,6 +100,11 @@ export class LlmClient {
     if (tools && tools.length) {
       body.tools = tools;
       body.tool_choice = "auto";
+    }
+    // OpenRouter tries these in order when the free default model's provider is
+    // rate-limited or down (its documented `models` fallback list).
+    if (hostOf(this.baseUrl) === "openrouter.ai" && OPENROUTER_FALLBACKS[model]) {
+      body.models = OPENROUTER_FALLBACKS[model];
     }
 
     try {
