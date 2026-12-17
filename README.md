@@ -103,7 +103,7 @@ OK: http://localhost:8084/sonoma_shelter_desk can be called from http://127.0.0.
 
 - King County: [Lost, found, adoptable pets](https://data.kingcounty.gov/d/yaai-7frk), Public Domain (King County Open Data). Records link to the county's public animal search; photos are the county's.
 - Austin: [Austin Animal Center Intakes](https://datahub.austintexas.gov/d/pyqf-r2dc) and [Outcomes](https://datahub.austintexas.gov/d/gsvs-ypi7), public domain unless noted (City of Austin Open Data terms); [Austin 311 Public Data](https://datahub.austintexas.gov/d/xwdj-i9he), Public Domain. Austin's open feeds give no link per animal or per 311 request, so those links go to the agency's general page and say which ID to give.
-- Sonoma County: [Animal Shelter Intake and Outcome](https://data.sonomacounty.ca.gov/d/924a-vesw), County of Sonoma Department of Health Services. The dataset names no license; use is under the SoCo Data terms of use, which provide the data as is. The feed gives the city where the animal was found, not a street or ZIP for that place (its only ZIP column is where the animal went).
+- Sonoma County: [Animal Shelter Intake and Outcome](https://data.sonomacounty.ca.gov/d/924a-vesw), County of Sonoma Department of Health Services. The dataset names no license; use is under the SoCo Data terms of use, which provide the data as is. The feed gives the city responsible for each intake, not a street or ZIP for where the animal was found (its only ZIP column is where the animal went).
 
 A record that fits is a lead, not a match. Always confirm with the shelter, in person or by phone.
 

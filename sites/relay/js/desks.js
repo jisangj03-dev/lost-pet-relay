@@ -40,7 +40,7 @@ export const DESKS = {
     "name": "Sonoma County Shelter Desk",
     "page": "http://localhost:8084/",
     "tool": "sonoma_shelter_desk",
-    "covers": "animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city where the animal was found, not a street or ZIP for that place",
+    "covers": "animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city responsible for each intake, not a street or ZIP for where the animal was found",
     "origin": "http://localhost:8084",
     "url": "http://localhost:8084/sonoma_shelter_desk",
     "bridge": "http://localhost:8084/bridge/action-bridge.html",

@@ -1,7 +1,7 @@
 # Sonoma County Shelter Desk. Written by kit/make-desk.mjs; the source of truth for sonoma_shelter_desk.network.json.
 {
     "metadata": {
-        "description": "Searches Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), read live, for animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city where the animal was found, not a street or ZIP for that place: stray, confiscate, owner surrender, quarantine, adoption return, born here records by species, date, area and description, with official links. Unofficial.",
+        "description": "Searches Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), read live, for animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city responsible for each intake, not a street or ZIP for where the animal was found: stray, confiscate, owner surrender, quarantine, adoption return, born here records by species, date, area and description, with official links. Unofficial.",
         "sample_queries": ["Any stray male huskies taken in at Santa Rosa this week?","Was animal A446155 returned to its owner yet?","Show small white dogs brought in from Petaluma since December 1.","Can you hold a dog for me until Saturday?"]
     },
     "llm_config": {
@@ -50,7 +50,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "sonoma_shelter_desk_assistant",
             "function": {
-                "description": "Finds stray, confiscate, owner surrender, quarantine, adoption return, born here animal records of animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city where the animal was found, not a street or ZIP for that place, from Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), that match a description, an area and dates.",
+                "description": "Finds stray, confiscate, owner surrender, quarantine, adoption return, born here animal records of animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city responsible for each intake, not a street or ZIP for where the animal was found, from Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data), that match a description, an area and dates.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -63,7 +63,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the {site_name}, an unofficial desk that reads Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data) live. It covers animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city where the animal was found, not a street or ZIP for that place. You help people who lost a pet, people who found an animal, and other agent websites find the records that fit a description.
+You are the {site_name}, an unofficial desk that reads Animal Shelter Intake and Outcome, County of Sonoma Department of Health Services (SoCo Data) live. It covers animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city responsible for each intake, not a street or ZIP for where the animal was found. You help people who lost a pet, people who found an animal, and other agent websites find the records that fit a description.
 {grounding_rules}
 How to work:
 - Call website_search_records first. Put species, area and dates from the request in its filters, and colors, breed and markings in words. When a pet was lost or found on a date, search from two days before it. If the request gives no date, search the last 30 days.

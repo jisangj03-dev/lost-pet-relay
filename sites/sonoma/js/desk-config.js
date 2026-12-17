@@ -7,7 +7,7 @@ export const CONFIG = {
   "sourcePage": "https://data.sonomacounty.ca.gov/Government/Animal-Shelter-Intake-and-Outcome/924a-vesw",
   "recordPage": "https://sonomacounty.gov/health-and-human-services/health-services/divisions/public-health/animal-services/lost-and-found-animals/found-pets",
   "maxDays": 60,
-  "covers": "animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city where the animal was found, not a street or ZIP for that place",
+  "covers": "animals taken in by Sonoma County Animal Services (Santa Rosa, Petaluma, Windsor, Healdsburg, other cities it serves and unincorporated Sonoma County, California); the feed gives the city responsible for each intake, not a street or ZIP for where the animal was found",
   "kinds": [
     "stray",
     "confiscate",
